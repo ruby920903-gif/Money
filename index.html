@@ -1,0 +1,2230 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#FCF8F7">
+  <title>日日手帳 ‧ 淡粉文青多帳本記帳</title>
+
+  <!-- Google Fonts: 溫柔圓潤的日系與中文手帳字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Noto+Sans+TC:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@400;500;600&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js 視覺化圖表庫 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Tailwind 自訂淡粉文青色票 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Zen Maru Gothic"', '"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Klee One"', '"Noto Serif TC"', 'serif'],
+          },
+          colors: {
+            paper: {
+              bg: '#FCF8F7',
+              card: '#FFFCFB',
+              border: '#F0E1DF',
+              subtle: '#F6ECEB',
+            },
+            blush: {
+              50: '#FCF5F4',
+              100: '#F9ECEB',
+              200: '#F5E2E0',
+              300: '#EBD1CE',
+              400: '#E0B4B0',
+              500: '#CFA09C',
+              600: '#C38F8B',
+            },
+            sage: {
+              50: '#EDF3EF',
+              200: '#D3E2D8',
+              400: '#7FA190',
+              500: '#6B8D7C',
+            },
+            rosewood: {
+              50: '#FBF0EF',
+              400: '#C88E8B',
+              500: '#B57A77',
+            },
+            mauve: {
+              50: '#F3EFF4',
+              200: '#E2D8E4',
+              400: '#9D8CA1',
+              500: '#87758C',
+            },
+            ink: {
+              main: '#564442',
+              sub: '#8E7B78',
+              muted: '#B3A19E',
+              line: '#755B58',
+            }
+          },
+          boxShadow: {
+            'soft': '0 6px 20px -6px rgba(139, 107, 103, 0.12), 0 2px 6px -1px rgba(139, 107, 103, 0.05)',
+            'soft-lg': '0 14px 32px -8px rgba(139, 107, 103, 0.18)',
+            'tape': '0 2px 4px rgba(117, 91, 88, 0.06)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      background-color: #FCF8F7;
+      background-image:
+        radial-gradient(#E8D8D6 0.85px, transparent 0.85px),
+        radial-gradient(#FCF8F7 0.85px, #FCF8F7 0.85px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+      color: #564442;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* 隱藏橫向捲軸但保持流暢滑動 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 和紙膠帶裝飾 */
+    .washi-tape {
+      background: linear-gradient(135deg, rgba(245, 226, 224, 0.72), rgba(235, 209, 206, 0.52));
+      box-shadow: 0 1px 4px rgba(117, 91, 88, 0.08);
+      border-left: 1px dashed rgba(207, 160, 156, 0.45);
+      border-right: 1px dashed rgba(207, 160, 156, 0.45);
+    }
+
+    /* 視圖柔順切換動畫 */
+    .view-anim {
+      animation: gentleFade 0.25s ease-out forwards;
+    }
+    @keyframes gentleFade {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 浮動按鈕安全區域距離 */
+    .fab-container {
+      bottom: calc(1.1rem + var(--safe-bottom));
+    }
+
+    /* 手繪虛線框 */
+    .hand-dashed {
+      border: 1.5px dashed #DEC5C2;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-blush-200 selection:text-ink-main">
+
+  <!-- ==================== 頂部手繪風格手帳 Header ==================== -->
+  <header class="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-5 pb-3">
+    <div class="relative bg-paper-card rounded-3xl border border-paper-border shadow-soft px-4 sm:px-6 pt-5 pb-4 overflow-hidden">
+      <!-- 微傾斜淡粉和紙膠帶裝飾 -->
+      <div class="washi-tape w-20 h-4 absolute -top-1.5 left-1/2 -translate-x-1/2 -rotate-2 rounded-sm pointer-events-none"></div>
+
+      <!-- 右上角極淡手繪葉枝背景點綴 -->
+      <svg class="absolute -right-3 -top-3 w-28 h-28 opacity-40 pointer-events-none" viewBox="0 0 120 120" fill="none">
+        <path d="M98 12C82 32 68 48 48 76" stroke="#CFA09C" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M84 28C94 26 102 32 98 40C90 39 84 35 84 28Z" fill="#F5E2E0" stroke="#CFA09C" stroke-width="1"/>
+        <path d="M72 44C62 39 58 46 62 52C68 52 72 49 72 44Z" fill="#EDF3EF" stroke="#B7C8BD" stroke-width="1"/>
+        <path d="M62 58C72 56 79 62 75 70C68 69 63 64 62 58Z" fill="#F9ECEB" stroke="#CFA09C" stroke-width="1"/>
+        <circle cx="42" cy="84" r="2.2" fill="#EBD1CE"/>
+        <circle cx="34" cy="76" r="1.5" fill="#F5E2E0"/>
+      </svg>
+
+      <!-- 主視覺與標題區 -->
+      <div class="flex items-start justify-between gap-3 relative z-10">
+        <!-- 左側：手繪插圖徽章 + 標題 + 座右銘 -->
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- 可點擊切換的手繪小插圖徽章 -->
+          <button id="appCoverBadgeBtn" type="button" class="shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-blush-50 border border-paper-border flex items-center justify-center hover:bg-blush-100 transition active:scale-95 shadow-sm" title="點擊更換手帳名稱與手繪插圖">
+            <div id="appIconDisplay" class="w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center"></div>
+          </button>
+
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 group cursor-pointer" id="appTitleContainer" title="點擊自訂手帳名字">
+              <h1 id="appTitleDisplay" class="text-lg sm:text-2xl font-semibold tracking-wider text-ink-main font-serif truncate group-hover:text-blush-600 transition">
+                日日手帳
+              </h1>
+              <button type="button" class="w-6 h-6 shrink-0 rounded-full bg-blush-50 hover:bg-blush-100 text-ink-sub border border-paper-border flex items-center justify-center transition" title="編輯手帳名稱與封面">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                </svg>
+              </button>
+            </div>
+            <p id="appSubtitleDisplay" class="text-[11px] sm:text-xs text-ink-sub font-serif mt-0.5 truncate cursor-pointer hover:text-ink-main transition" title="點擊修改座右銘">
+              「理清每一筆日常與調度，溫柔對待生活。」
+            </p>
+          </div>
+        </div>
+
+        <!-- 右側：月份切換膠囊 -->
+        <div class="flex items-center shrink-0 bg-blush-50 border border-paper-border rounded-full px-1.5 py-1">
+          <button id="prevMonthBtn" type="button" class="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full hover:bg-white text-ink-sub hover:text-ink-main transition" title="上個月">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <span id="currentMonthLabel" class="text-[11px] sm:text-xs font-medium px-1.5 sm:px-2 text-ink-main whitespace-nowrap">2026年 12月</span>
+          <button id="nextMonthBtn" type="button" class="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full hover:bg-white text-ink-sub hover:text-ink-main transition" title="下個月">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 細緻手繪風格橫幅插圖 (攤開手帳 + 鋼筆 + 熱茶 + 硬幣 + 飄落花瓣) -->
+      <div class="mt-3 pt-3 border-t border-dashed border-paper-border flex items-center justify-between gap-2 relative z-10">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <svg class="w-44 sm:w-56 h-14 sm:h-16 shrink-0" viewBox="0 0 240 68" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="手繪手帳插圖">
+            <!-- 淡粉水彩暈染圓斑 -->
+            <ellipse cx="42" cy="38" rx="28" ry="18" fill="#F4D7D5" fill-opacity="0.65"/>
+            <ellipse cx="122" cy="34" rx="34" ry="20" fill="#EEDCE2" fill-opacity="0.55"/>
+            <ellipse cx="192" cy="40" rx="26" ry="16" fill="#F9E6DA" fill-opacity="0.65"/>
+
+            <!-- 攤開的手帳筆記本 -->
+            <path d="M22 46C34 42 50 42 62 46C74 42 90 42 102 46L99 19C87 15 73 16 62 21C51 16 37 15 25 19L22 46Z" fill="#FFFCFB" stroke="#755B58" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M62 21V46" stroke="#755B58" stroke-width="1.2" stroke-linecap="round"/>
+            <!-- 筆記本內頁細線 -->
+            <path d="M31 27C39 25 46 25 54 27" stroke="#CFA09C" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M31 33C39 31 46 31 54 33" stroke="#E0B4B0" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M31 39C38 38 43 38 49 39" stroke="#E0B4B0" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M70 27C77 25 84 25 91 27" stroke="#CFA09C" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M70 33C77 31 84 31 89 33" stroke="#E0B4B0" stroke-width="1.1" stroke-linecap="round"/>
+            <!-- 手繪緞帶書籤 -->
+            <path d="M77 17L76 52L80 48L84 52L83 17" fill="#EBD1CE" stroke="#755B58" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- 斜放的手繪鋼筆 -->
+            <g transform="rotate(-28 118 35)">
+              <path d="M98 34H132L139 37L132 40H98C96 40 95 38.5 95 37C95 35.5 96 34 98 34Z" fill="#F9ECEB" stroke="#755B58" stroke-width="1.3" stroke-linejoin="round"/>
+              <path d="M132 34V40" stroke="#755B58" stroke-width="1.1"/>
+              <path d="M104 34V40" stroke="#CFA09C" stroke-width="1.1"/>
+              <circle cx="135" cy="37" r="0.8" fill="#755B58"/>
+            </g>
+
+            <!-- 小巧硬幣 -->
+            <circle cx="146" cy="48" r="6.5" fill="#F9E6DA" stroke="#755B58" stroke-width="1.2"/>
+            <circle cx="146" cy="48" r="4" stroke="#CFA09C" stroke-width="0.9" stroke-dasharray="1.5 1.5"/>
+            <circle cx="158" cy="51" r="5" fill="#F5E2E0" stroke="#755B58" stroke-width="1.2"/>
+
+            <!-- 一小杯冒著微熱白氣的花草奶茶 -->
+            <path d="M174 30H198L195 50C194.6 52.5 192.5 54 190 54H182C179.5 54 177.4 52.5 177 50L174 30Z" fill="#FFFCFB" stroke="#755B58" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M198 35C203 35 205 38 204 42C203 45 200 46 196 46" stroke="#755B58" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M175.5 36C180 38 192 38 196.5 36" stroke="#E0B4B0" stroke-width="1.2" stroke-linecap="round"/>
+            <!-- 杯底碟子 -->
+            <path d="M168 54.5C175 56.5 197 56.5 204 54.5" stroke="#755B58" stroke-width="1.3" stroke-linecap="round"/>
+            <!-- 微熱白氣 -->
+            <path d="M181 25C180 22 183 20 182 17" stroke="#CFA09C" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M189 24C188 21 191 18 190 15" stroke="#CFA09C" stroke-width="1.1" stroke-linecap="round"/>
+
+            <!-- 飄落花瓣與小星星點綴 -->
+            <path d="M128 16C132 14 135 17 132 20C129 21 126 19 128 16Z" fill="#F4D7D5" stroke="#CFA09C" stroke-width="0.9"/>
+            <path d="M214 26C218 24 220 27 217 30C214 31 212 29 214 26Z" fill="#EEDCE2" stroke="#CFA09C" stroke-width="0.9"/>
+            <path d="M16 24L17.2 26.8L20 28L17.2 29.2L16 32L14.8 29.2L12 28L14.8 26.8L16 24Z" fill="#E0B4B0"/>
+            <path d="M222 44L223 46L225 47L223 48L222 50L221 48L219 47L221 46L222 44Z" fill="#CFA09C"/>
+          </svg>
+        </div>
+
+        <!-- 右側快捷管理膠囊 -->
+        <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">
+          <button id="openLedgerMgrBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 bg-blush-50 hover:bg-blush-100 text-ink-main border border-paper-border rounded-full text-[11px] font-medium transition">
+            <span>管理帳本</span>
+            <span class="text-blush-500">✎</span>
+          </button>
+          <button id="openCategoryMgrBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 bg-blush-50 hover:bg-blush-100 text-ink-main border border-paper-border rounded-full text-[11px] font-medium transition">
+            <span>分類管理</span>
+            <span class="text-blush-500">♡</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主要內容區 ==================== -->
+  <main class="w-full max-w-4xl mx-auto px-4 sm:px-6 flex-1 pb-28">
+
+    <!-- ==================== 區塊 1：我的帳本與金庫 (支援動態新增/自訂帳本) ==================== -->
+    <section class="mb-5">
+      <div class="flex items-center justify-between mb-2.5 px-1">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-blush-400"></span>
+          <h2 class="text-xs sm:text-sm font-semibold text-ink-main tracking-wide">我的帳本與金庫</h2>
+          <span id="ledgerCountBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-blush-100 text-ink-sub">3 個</span>
+        </div>
+
+        <button id="quickTransferBtn" type="button" class="px-3 py-1 bg-mauve-50 hover:bg-mauve-200/70 text-mauve-500 border border-mauve-200 rounded-full text-xs font-medium transition flex items-center gap-1 shadow-sm">
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+          <span>帳本互轉</span>
+        </button>
+      </div>
+
+      <!-- 動態帳本卡片列：手機可橫向流暢滑動，桌面自動網格排版，右側常駐「＋ 新增帳本」 -->
+      <div id="ledgersCardStrip" class="flex sm:grid sm:grid-cols-3 lg:grid-cols-4 gap-2.5 overflow-x-auto no-scrollbar pb-1 snap-x snap-mandatory">
+        <!-- 由 JS 動態渲染各帳本卡片 + 新增帳本虛線卡片 -->
+      </div>
+    </section>
+
+    <!-- ==================== 區塊 2：當月總覽 / 選中帳本摘要與預算條 ==================== -->
+    <section class="bg-paper-card rounded-3xl p-4 sm:p-5 mb-5 shadow-soft border border-paper-border">
+      <div class="flex items-center justify-between mb-3 px-0.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="summaryScopeBadge" class="text-xs font-semibold text-ink-main truncate">全部帳本總覽</span>
+          <button id="clearLedgerFilterBtn" type="button" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-blush-100 hover:bg-blush-200 text-ink-sub transition">
+            看全部 ×
+          </button>
+        </div>
+        <span id="summaryTotalBalance" class="text-[11px] sm:text-xs text-ink-sub">
+          總資產 <strong class="text-ink-main font-semibold">NT$ 0</strong>
+        </span>
+      </div>
+
+      <div id="summaryMetricsGrid" class="grid grid-cols-3 divide-x divide-paper-border text-center pb-3.5 border-b border-dashed border-paper-border">
+        <div class="px-1">
+          <span class="text-[11px] text-ink-sub block mb-0.5">當月支出</span>
+          <span id="monthExpense" class="text-sm sm:text-base font-semibold text-rosewood-400">NT$ 0</span>
+        </div>
+        <div class="px-1">
+          <span class="text-[11px] text-ink-sub block mb-0.5">當月收入</span>
+          <span id="monthIncome" class="text-sm sm:text-base font-semibold text-sage-400">NT$ 0</span>
+        </div>
+        <div class="px-1">
+          <span id="thirdMetricLabel" class="text-[11px] text-ink-sub block mb-0.5">帳本互轉</span>
+          <span id="monthTransfer" class="text-sm sm:text-base font-semibold text-mauve-400">NT$ 0</span>
+        </div>
+      </div>
+
+      <!-- 若選中單一帳本，額外顯示該帳本轉入 / 轉出細節 -->
+      <div id="singleLedgerFlowBar" class="hidden mt-2.5 px-3 py-2 rounded-2xl bg-mauve-50/70 border border-mauve-200/60 flex items-center justify-between text-[11px] text-mauve-500">
+        <span>本帳本本月轉入：<strong id="singleLedgerIn">NT$ 0</strong></span>
+        <span>本帳本本月轉出：<strong id="singleLedgerOut">NT$ 0</strong></span>
+      </div>
+
+      <!-- 柔和預算進度條 -->
+      <div class="pt-3.5">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="text-ink-main font-medium">每月開銷預算</span>
+            <button id="editBudgetBtn" type="button" class="text-blush-500 hover:text-blush-600 text-[11px] underline underline-offset-2">設定</button>
+          </div>
+          <span id="budgetText" class="text-ink-sub text-[11px]">剩餘 NT$ 0</span>
+        </div>
+        <div class="w-full h-2.5 bg-blush-100 rounded-full overflow-hidden p-0.5 border border-paper-border">
+          <div id="budgetProgressBar" class="h-full bg-gradient-to-r from-blush-300 via-blush-400 to-blush-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 三大分頁導覽 ==================== -->
+    <div class="flex items-center justify-between mb-4">
+      <div class="inline-flex p-1 bg-paper-card rounded-2xl border border-paper-border gap-1 shadow-soft">
+        <button id="tabTimeline" type="button" class="tab-btn px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition bg-blush-400 text-white shadow-sm">
+          帳目紀錄
+        </button>
+        <button id="tabAnalytics" type="button" class="tab-btn px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition text-ink-sub hover:text-ink-main">
+          收支圖表
+        </button>
+        <button id="tabSettings" type="button" class="tab-btn px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition text-ink-sub hover:text-ink-main">
+          手帳設定
+        </button>
+      </div>
+
+      <button id="topAddBtn" type="button" class="hidden sm:inline-flex items-center gap-1 px-3.5 py-1.5 bg-blush-100 hover:bg-blush-200 text-ink-main border border-paper-border rounded-full text-xs font-medium transition">
+        <span>＋ 記下一筆</span>
+      </button>
+    </div>
+
+    <!-- ==================== TAB 1: 帳目紀錄時間軸 ==================== -->
+    <div id="viewTimeline" class="view-anim space-y-3.5">
+      <!-- 帳本過濾膠囊與收支類型篩選 -->
+      <div class="space-y-2">
+        <div id="ledgerFilterContainer" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <!-- JS 動態生成 [全部帳本] + 各帳本標籤 -->
+        </div>
+
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-1">
+            <button type="button" class="type-filter-btn px-2.5 py-1 rounded-full bg-ink-main text-white font-medium text-[11px] transition" data-type="all">全部</button>
+            <button type="button" class="type-filter-btn px-2.5 py-1 rounded-full bg-paper-card text-ink-sub hover:text-ink-main border border-paper-border text-[11px] transition" data-type="expense">支出</button>
+            <button type="button" class="type-filter-btn px-2.5 py-1 rounded-full bg-paper-card text-ink-sub hover:text-ink-main border border-paper-border text-[11px] transition" data-type="income">收入</button>
+            <button type="button" class="type-filter-btn px-2.5 py-1 rounded-full bg-paper-card text-ink-sub hover:text-ink-main border border-paper-border text-[11px] transition" data-type="transfer">互轉</button>
+          </div>
+          <span id="filteredCountText" class="text-[11px] text-ink-muted">0 筆紀錄</span>
+        </div>
+      </div>
+
+      <!-- 搜尋列 -->
+      <div class="relative w-full">
+        <svg class="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="searchInput" type="text" placeholder="搜尋備註、分類或帳本名稱..." class="w-full bg-paper-card text-xs pl-9 pr-3 py-2.5 rounded-2xl border border-paper-border focus:outline-none focus:border-blush-400 text-ink-main placeholder:text-ink-muted transition shadow-sm">
+      </div>
+
+      <!-- 交易紀錄時間軸 -->
+      <div id="timelineContainer" class="space-y-4"></div>
+
+      <!-- 空白狀態 -->
+      <div id="emptyTimeline" class="hidden text-center py-12 px-4 bg-paper-card/80 rounded-3xl hand-dashed">
+        <svg class="w-12 h-12 mx-auto mb-2.5 opacity-80" viewBox="0 0 64 64" fill="none">
+          <ellipse cx="32" cy="34" rx="22" ry="18" fill="#F9ECEB"/>
+          <path d="M18 42C24 39 29 39 32 42C35 39 40 39 46 42L45 20C40 17 35 18 32 21C29 18 24 17 19 20L18 42Z" fill="#FFFCFB" stroke="#755B58" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M32 21V42" stroke="#755B58" stroke-width="1.2"/>
+          <path d="M23 26H28M23 31H28M36 26H41M36 31H40" stroke="#CFA09C" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        <p class="text-ink-main font-medium text-sm mb-1">目前還沒有符合條件的帳目</p>
+        <p class="text-xs text-ink-sub mb-3.5">點擊下方「＋」按鈕，記下今天的日常收支或轉帳紀錄。</p>
+        <button type="button" onclick="openRecordModal()" class="px-4 py-2 bg-blush-400 hover:bg-blush-500 text-white rounded-full text-xs font-medium shadow-soft transition">
+          記下第一筆紀錄
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: 收支圖表 ==================== -->
+    <div id="viewAnalytics" class="view-anim hidden space-y-4">
+      <div class="bg-paper-card rounded-3xl p-5 shadow-soft border border-paper-border">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold text-ink-main flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-blush-400"></span>
+            當月支出分類佔比
+          </h2>
+          <span id="chartMonthBadge" class="text-[11px] bg-blush-100 text-ink-sub px-2.5 py-0.5 rounded-full font-medium">12月</span>
+        </div>
+
+        <div class="relative w-full max-w-[250px] h-[250px] mx-auto mb-4">
+          <canvas id="categoryChart"></canvas>
+          <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <span class="text-[11px] text-ink-sub">當月開銷</span>
+            <span id="chartCenterTotal" class="text-base font-semibold text-ink-main mt-0.5">NT$ 0</span>
+          </div>
+        </div>
+
+        <div id="categoryRankList" class="space-y-2.5 pt-3 border-t border-dashed border-paper-border"></div>
+      </div>
+
+      <!-- 各帳本餘額對比條 -->
+      <div class="bg-paper-card rounded-3xl p-5 shadow-soft border border-paper-border">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold text-ink-main flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-sage-400"></span>
+            各帳本目前餘額分佈
+          </h3>
+          <span id="chartTotalAssetsBadge" class="text-[11px] text-ink-sub">合計 NT$ 0</span>
+        </div>
+        <div id="ledgerBalanceCompareList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- 本月帳本互轉資金調度小結 -->
+      <div class="bg-mauve-50/70 border border-mauve-200/80 rounded-2xl p-4 flex items-start gap-3">
+        <div class="w-8 h-8 rounded-xl bg-white border border-mauve-200/60 flex items-center justify-center text-mauve-500 shrink-0 mt-0.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        </div>
+        <div class="text-xs space-y-0.5 flex-1">
+          <p class="font-semibold text-ink-main">本月帳本互轉資金調度小結</p>
+          <p id="transferSummaryText" class="text-ink-sub leading-relaxed"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: 手帳設定 ==================== -->
+    <div id="viewSettings" class="view-anim hidden space-y-4">
+      <div class="bg-paper-card rounded-3xl p-5 shadow-soft border border-paper-border space-y-5">
+
+        <!-- 預算設定 -->
+        <div>
+          <h2 class="text-sm font-semibold text-ink-main mb-1">每月開銷預算</h2>
+          <p class="text-xs text-ink-sub mb-2.5">設定當月支出目標水位，進度條會溫柔提醒您。</p>
+          <div class="flex items-center gap-2">
+            <input id="settingBudgetInput" type="number" min="0" step="500" class="w-full bg-blush-50 border border-paper-border rounded-xl px-3 py-2 text-xs text-ink-main focus:outline-none focus:border-blush-400">
+            <button id="saveBudgetBtn" type="button" class="px-4 py-2 bg-blush-400 hover:bg-blush-500 text-white rounded-xl text-xs font-medium transition shrink-0">
+              儲存預算
+            </button>
+          </div>
+        </div>
+
+        <hr class="border-dashed border-paper-border">
+
+        <!-- 快速管理入口 -->
+        <div>
+          <h2 class="text-sm font-semibold text-ink-main mb-2">手帳結構管理</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="openLedgerManager()" class="flex items-center justify-between px-3.5 py-2.5 bg-blush-50 hover:bg-blush-100 text-ink-main border border-paper-border rounded-xl text-xs font-medium transition">
+              <span>帳本管理（新增 / 編輯 / 刪除）</span>
+              <span class="text-blush-500">→</span>
+            </button>
+            <button type="button" onclick="openCategoryManager()" class="flex items-center justify-between px-3.5 py-2.5 bg-blush-50 hover:bg-blush-100 text-ink-main border border-paper-border rounded-xl text-xs font-medium transition">
+              <span>分類管理（自訂 / 刪除）</span>
+              <span class="text-blush-500">→</span>
+            </button>
+          </div>
+        </div>
+
+        <hr class="border-dashed border-paper-border">
+
+        <!-- 匯出與匯入備份 -->
+        <div>
+          <h2 class="text-sm font-semibold text-ink-main mb-1">資料備份與還原</h2>
+          <p class="text-xs text-ink-sub mb-3">所有資料僅保存在此裝置瀏覽器內，建議定期備份 JSON 檔案。CSV 含 UTF-8 BOM 可直接以 Excel 開啟。</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button id="exportCsvBtn" type="button" class="px-3 py-2.5 bg-blush-50 hover:bg-blush-100 text-ink-main border border-paper-border rounded-xl text-xs font-medium transition">
+              匯出 CSV 表格
+            </button>
+            <button id="exportJsonBtn" type="button" class="px-3 py-2.5 bg-blush-50 hover:bg-blush-100 text-ink-main border border-paper-border rounded-xl text-xs font-medium transition">
+              匯出 JSON 備份
+            </button>
+            <label class="px-3 py-2.5 bg-sage-50 hover:bg-sage-200/60 text-sage-500 border border-sage-200 rounded-xl text-xs font-medium transition text-center cursor-pointer">
+              <span>匯入還原 JSON</span>
+              <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden">
+            </label>
+          </div>
+        </div>
+
+        <hr class="border-dashed border-paper-border">
+
+        <!-- 示範資料與清空 -->
+        <div>
+          <h2 class="text-sm font-semibold text-ink-main mb-2">示範與重置</h2>
+          <div class="flex items-center flex-wrap gap-2">
+            <button id="reloadSampleBtn" type="button" class="px-3.5 py-2 bg-blush-100 hover:bg-blush-200 text-ink-main rounded-xl text-xs font-medium transition">
+              載入示範資料
+            </button>
+            <button id="clearAllBtn" type="button" class="px-3.5 py-2 bg-rosewood-50 hover:bg-rosewood-400/20 text-rosewood-500 rounded-xl text-xs font-medium transition border border-rosewood-400/30">
+              清空帳目紀錄
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 底部懸浮記帳按鈕 ==================== -->
+  <div class="fixed left-1/2 -translate-x-1/2 z-30 fab-container w-[88%] max-w-xs">
+    <button type="button" onclick="openRecordModal()" class="w-full py-3 rounded-full bg-blush-500 hover:bg-blush-600 text-white font-medium text-sm tracking-widest shadow-soft-lg flex items-center justify-center gap-2 active:scale-95 transition">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <span>記下一筆日常</span>
+    </button>
+  </div>
+
+  <!-- ==================== MODAL 1: 新增 / 編輯帳目紀錄 ==================== -->
+  <div id="recordModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-main/30 backdrop-blur-[2px] hidden opacity-0 transition-opacity duration-200">
+    <div class="bg-paper-card rounded-3xl w-full max-w-lg p-5 sm:p-6 shadow-soft-lg border border-paper-border relative transform transition-all duration-200 scale-95 max-h-[90vh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="recordModalTitle" class="text-base font-semibold text-ink-main font-serif">新增帳目紀錄</h3>
+        <button type="button" onclick="closeRecordModal()" class="w-8 h-8 rounded-full bg-blush-50 hover:bg-blush-100 text-ink-sub flex items-center justify-center transition">✕</button>
+      </div>
+
+      <form id="recordForm" class="space-y-4">
+        <input type="hidden" id="editEntryId" value="">
+
+        <!-- 支出 / 收入 / 互轉 三切換 -->
+        <div class="grid grid-cols-3 gap-1 p-1 bg-blush-50 rounded-2xl border border-paper-border">
+          <button type="button" class="mode-tab py-2 rounded-xl text-xs font-medium transition" data-mode="expense">支出</button>
+          <button type="button" class="mode-tab py-2 rounded-xl text-xs font-medium transition" data-mode="income">收入</button>
+          <button type="button" class="mode-tab py-2 rounded-xl text-xs font-medium transition" data-mode="transfer">帳戶互轉</button>
+        </div>
+
+        <!-- 金額輸入 -->
+        <div>
+          <label class="block text-xs text-ink-sub mb-1">金額</label>
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-base font-medium text-blush-500">NT$</span>
+            <input id="inputAmount" type="number" min="1" step="any" placeholder="0" required
+              class="w-full bg-blush-50/60 border border-paper-border rounded-2xl pl-14 pr-4 py-3 text-2xl font-semibold text-ink-main focus:outline-none focus:border-blush-400 transition placeholder:text-ink-muted">
+          </div>
+        </div>
+
+        <!-- 支出 / 收入 欄位 -->
+        <div id="standardFields" class="space-y-3.5">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs text-ink-sub">所屬帳本</label>
+              <button type="button" onclick="openLedgerFormModal()" class="text-[11px] text-blush-500 hover:underline">＋ 新增帳本</button>
+            </div>
+            <select id="singleLedgerSelect" class="w-full bg-blush-50/60 border border-paper-border rounded-xl px-3 py-2.5 text-xs text-ink-main focus:outline-none focus:border-blush-400"></select>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs text-ink-sub">分類標籤</label>
+              <button type="button" onclick="openCategoryManager()" class="text-[11px] text-blush-500 hover:underline">管理分類</button>
+            </div>
+            <div id="modalCategoryGrid" class="grid grid-cols-4 gap-2 max-h-40 overflow-y-auto no-scrollbar p-0.5"></div>
+            <input type="hidden" id="selectedCategory" value="">
+          </div>
+        </div>
+
+        <!-- 帳戶互轉 欄位 -->
+        <div id="transferFields" class="hidden space-y-3 bg-mauve-50/80 p-3.5 rounded-2xl border border-mauve-200/80">
+          <p class="text-[11px] font-medium text-mauve-500 text-center">清楚記錄資金從哪個帳本轉至哪個帳本（不計入收支）</p>
+          <div id="transferNotEnoughHint" class="hidden text-center py-2 space-y-2">
+            <p class="text-xs text-ink-sub">目前只有 1 個帳本，請先新增另一個帳本再進行互轉。</p>
+            <button type="button" onclick="openLedgerFormModal()" class="px-3.5 py-1.5 bg-blush-400 text-white rounded-full text-xs">＋ 立即新增帳本</button>
+          </div>
+          <div id="transferSelectGroup" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-medium text-ink-sub mb-1">轉出帳本 (From)</label>
+              <select id="transferFromSelect" class="w-full bg-white border border-mauve-200 rounded-xl px-3 py-2 text-xs text-ink-main focus:outline-none focus:border-mauve-400"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-ink-sub mb-1">轉入帳本 (To)</label>
+              <select id="transferToSelect" class="w-full bg-white border border-mauve-200 rounded-xl px-3 py-2 text-xs text-ink-main focus:outline-none focus:border-mauve-400"></select>
+            </div>
+          </div>
+          <p id="transferWarning" class="text-[11px] text-rosewood-500 hidden text-center">轉出與轉入帳本不能相同唷。</p>
+        </div>
+
+        <!-- 日期與備註 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-ink-sub mb-1">日期</label>
+            <input id="inputDate" type="date" required class="w-full bg-blush-50/60 border border-paper-border rounded-xl px-3 py-2.5 text-xs text-ink-main focus:outline-none focus:border-blush-400">
+          </div>
+          <div>
+            <label class="block text-xs text-ink-sub mb-1">備註筆記</label>
+            <input id="inputNote" type="text" placeholder="例如：午餐、發薪存旅遊基金" class="w-full bg-blush-50/60 border border-paper-border rounded-xl px-3 py-2.5 text-xs text-ink-main focus:outline-none focus:border-blush-400">
+          </div>
+        </div>
+
+        <button type="submit" id="recordSubmitBtn" class="w-full py-3 rounded-2xl bg-blush-500 hover:bg-blush-600 text-white font-medium text-sm transition shadow-soft">
+          儲存這筆紀錄
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: 帳本管理抽屜 (檢視所有帳本 / 新增 / 編輯 / 刪除) ==================== -->
+  <div id="ledgerManagerModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-main/30 backdrop-blur-[2px] hidden opacity-0 transition-opacity duration-200">
+    <div class="bg-paper-card rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-soft-lg border border-paper-border relative transform transition-all duration-200 scale-95 max-h-[90vh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-semibold text-ink-main font-serif">帳本與金庫管理</h3>
+        <button type="button" onclick="closeLedgerManager()" class="w-8 h-8 rounded-full bg-blush-50 hover:bg-blush-100 text-ink-sub flex items-center justify-center">✕</button>
+      </div>
+      <p class="text-xs text-ink-sub mb-4 leading-relaxed">自由新增多個帳本（如旅遊基金、現金錢包、投資存簿），每個帳本都可以自訂名稱、起始金額與柔和色票。</p>
+
+      <div id="ledgerManagerList" class="space-y-2.5 mb-4"></div>
+
+      <button type="button" onclick="openLedgerFormModal()" class="w-full py-2.5 rounded-2xl hand-dashed bg-blush-50 hover:bg-blush-100 text-ink-main text-xs font-medium transition">
+        ＋ 新增一個帳本
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: 新增 / 編輯單一帳本表單 ==================== -->
+  <div id="ledgerFormModal" class="fixed inset-0 z-[55] flex items-center justify-center p-4 bg-ink-main/35 backdrop-blur-[2px] hidden opacity-0 transition-opacity duration-200">
+    <div class="bg-paper-card rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-soft-lg border border-paper-border relative transform transition-all duration-200 scale-95 max-h-[90vh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="ledgerFormTitle" class="text-base font-semibold text-ink-main font-serif">新增帳本</h3>
+        <button type="button" onclick="closeLedgerFormModal()" class="w-8 h-8 rounded-full bg-blush-50 hover:bg-blush-100 text-ink-sub flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="ledgerForm" class="space-y-3.5">
+        <input type="hidden" id="editLedgerId" value="">
+
+        <div>
+          <label class="block text-xs text-ink-sub mb-1">帳本名稱（必填，可輸入文字或 Emoji）</label>
+          <input id="ledgerNameInput" type="text" maxlength="20" required placeholder="例如：旅遊基金、現金錢包、儲蓄戶"
+            class="w-full bg-blush-50/70 border border-paper-border rounded-xl px-3 py-2.5 text-xs text-ink-main focus:outline-none focus:border-blush-400">
+        </div>
+
+        <div>
+          <label class="block text-xs text-ink-sub mb-1">起始金額 (NT$)</label>
+          <input id="ledgerInitialInput" type="number" step="any" value="0"
+            class="w-full bg-blush-50/70 border border-paper-border rounded-xl px-3 py-2.5 text-xs text-ink-main focus:outline-none focus:border-blush-400">
+        </div>
+
+        <div>
+          <label class="block text-xs text-ink-sub mb-1.5">選擇柔和主題色票</label>
+          <div id="ledgerColorSwatches" class="flex flex-wrap gap-2.5"></div>
+          <input type="hidden" id="selectedLedgerColor" value="#F5E2E0">
+        </div>
+
+        <div>
+          <label class="block text-xs text-ink-sub mb-1">帳本小備註（選填）</label>
+          <input id="ledgerNoteInput" type="text" maxlength="30" placeholder="例如：固定扣款用、月底存下旅費"
+            class="w-full bg-blush-50/70 border border-paper-border rounded-xl px-3 py-2.5 text-xs text-ink-main focus:outline-none focus:border-blush-400">
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeLedgerFormModal()" class="flex-1 py-2.5 rounded-xl bg-blush-50 hover:bg-blush-100 text-ink-sub text-xs font-medium transition">取消</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-blush-500 hover:bg-blush-600 text-white text-xs font-medium transition shadow-soft">儲存帳本</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: 安全刪除帳本（含轉移原紀錄選項） ==================== -->
+  <div id="deleteLedgerModal" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-ink-main/35 backdrop-blur-[2px] hidden opacity-0 transition-opacity duration-200">
+    <div class="bg-paper-card rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-soft-lg border border-paper-border relative transform transition-all duration-200 scale-95">
+      <h3 class="text-base font-semibold text-ink-main font-serif mb-1">確定刪除帳本嗎？</h3>
+      <p id="deleteLedgerDesc" class="text-xs text-ink-sub leading-relaxed mb-4"></p>
+
+      <div id="deleteLedgerMigrationBox" class="hidden mb-4 p-3 rounded-2xl bg-blush-50 border border-paper-border space-y-2.5">
+        <label class="flex items-start gap-2 text-xs text-ink-main cursor-pointer">
+          <input type="radio" name="delLedgerStrategy" value="migrate" checked class="mt-0.5 accent-[#CFA09C]">
+          <span>將原有紀錄安全轉移至其他帳本：</span>
+        </label>
+        <select id="migrateTargetSelect" class="w-full bg-white border border-paper-border rounded-xl px-2.5 py-2 text-xs text-ink-main focus:outline-none"></select>
+
+        <label class="flex items-start gap-2 text-xs text-rosewood-500 cursor-pointer pt-1">
+          <input type="radio" name="delLedgerStrategy" value="purge" class="mt-0.5 accent-[#C88E8B]">
+          <span>一併移除此帳本相關的所有紀錄</span>
+        </label>
+      </div>
+
+      <div class="flex gap-2">
+        <button type="button" onclick="closeDeleteLedgerModal()" class="flex-1 py-2.5 rounded-xl bg-blush-50 hover:bg-blush-100 text-ink-sub text-xs font-medium transition">取消保留</button>
+        <button type="button" id="confirmDeleteLedgerBtn" class="flex-1 py-2.5 rounded-xl bg-rosewood-400 hover:bg-rosewood-500 text-white text-xs font-medium transition">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: 分類管理 (自訂增刪 + 手機原生 Emoji + 50+ 圖示庫) ==================== -->
+  <div id="categoryManagerModal" class="fixed inset-0 z-[55] flex items-center justify-center p-4 bg-ink-main/30 backdrop-blur-[2px] hidden opacity-0 transition-opacity duration-200">
+    <div class="bg-paper-card rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-soft-lg border border-paper-border relative transform transition-all duration-200 scale-95 max-h-[90vh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-semibold text-ink-main font-serif">分類管理</h3>
+        <button type="button" onclick="closeCategoryManager()" class="w-8 h-8 rounded-full bg-blush-50 hover:bg-blush-100 text-ink-sub flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="flex p-1 bg-blush-50 rounded-2xl border border-paper-border mb-4">
+        <button type="button" id="catMgrExpenseTab" class="flex-1 py-1.5 rounded-xl text-xs font-medium bg-blush-400 text-white transition">支出分類</button>
+        <button type="button" id="catMgrIncomeTab" class="flex-1 py-1.5 rounded-xl text-xs font-medium text-ink-sub transition">收入分類</button>
+      </div>
+
+      <div class="mb-4">
+        <span class="text-xs text-ink-sub block mb-2">點擊 ✕ 即可刪除用不到的分類：</span>
+        <div id="categoryTagsContainer" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <hr class="border-dashed border-paper-border my-4">
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-ink-main">＋ 新增專屬分類</span>
+          <span class="text-[10px] text-ink-sub">圖示框可直接用手機輸入 Emoji</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- 絕不加 readonly，支援手機原生 Emoji 鍵盤 -->
+          <input id="newCatIcon" type="text" maxlength="6" value="🍰"
+            class="w-12 h-10 text-center text-lg bg-blush-50 border border-paper-border rounded-xl text-ink-main focus:outline-none focus:border-blush-400 focus:bg-white transition"
+            title="可直接輸入任何 Emoji">
+          <input id="newCatName" type="text" placeholder="分類名稱（如：下午茶、花藝）"
+            class="flex-1 bg-blush-50 border border-paper-border rounded-xl px-3 py-2.5 text-xs text-ink-main focus:outline-none focus:border-blush-400 focus:bg-white transition">
+          <button type="button" id="addNewCatBtn" class="px-4 py-2.5 bg-blush-500 hover:bg-blush-600 text-white rounded-xl text-xs font-medium transition shrink-0">新增</button>
+        </div>
+
+        <!-- 50+ 精選推薦圖示庫 -->
+        <div class="bg-blush-50/70 rounded-2xl border border-paper-border p-3 max-h-48 overflow-y-auto no-scrollbar space-y-2.5">
+          <div>
+            <span class="text-[10px] text-ink-sub font-medium block mb-1">美食甜飲</span>
+            <div class="flex flex-wrap gap-1.5 text-base">
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🍰</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🍓</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">☕</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🧋</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🍵</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🥐</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🥞</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🍙</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🍜</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🍱</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🍣</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🍞</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🍑</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🍨</span>
+            </div>
+          </div>
+
+          <div>
+            <span class="text-[10px] text-ink-sub font-medium block mb-1">美妝穿搭</span>
+            <div class="flex flex-wrap gap-1.5 text-base">
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">💄</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">💅</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">👗</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🎀</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🛍️</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">💍</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🧴</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">👒</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">👠</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🌸</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🌷</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🫧</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🪞</span>
+            </div>
+          </div>
+
+          <div>
+            <span class="text-[10px] text-ink-sub font-medium block mb-1">居家萌寵</span>
+            <div class="flex flex-wrap gap-1.5 text-base">
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🐱</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🐶</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🐰</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🪴</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🧺</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🏠</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🕯️</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🧼</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🧸</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">💊</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🩺</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">💐</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🛋️</span>
+            </div>
+          </div>
+
+          <div>
+            <span class="text-[10px] text-ink-sub font-medium block mb-1">休閒旅行理財</span>
+            <div class="flex flex-wrap gap-1.5 text-base">
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🚲</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🚇</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🚗</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">✈️</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🧳</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">📚</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🎨</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🍿</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🎵</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">💰</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">💳</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">📈</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">💼</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🎁</span>
+              <span class="emoji-opt p-1.5 cursor-pointer rounded-lg hover:bg-white transition">🧧</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: 自訂手帳名稱與手繪封面插圖 ==================== -->
+  <div id="appTitleModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-main/30 backdrop-blur-[2px] hidden opacity-0 transition-opacity duration-200">
+    <div class="bg-paper-card rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-soft-lg border border-paper-border relative transform transition-all duration-200 scale-95 max-h-[90vh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-semibold text-ink-main font-serif">自訂手帳名稱與封面</h3>
+        <button type="button" onclick="closeAppTitleModal()" class="w-8 h-8 rounded-full bg-blush-50 hover:bg-blush-100 text-ink-sub flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="appTitleForm" class="space-y-4">
+        <div>
+          <label class="block text-xs text-ink-sub mb-2">選擇手繪封面小插圖</label>
+          <div id="coverSvgPicker" class="grid grid-cols-5 gap-2"></div>
+          <input type="hidden" id="selectedCoverSvg" value="notebook">
+        </div>
+
+        <div>
+          <label class="block text-xs text-ink-sub mb-1">或改用自訂 Emoji（選填，留空則顯示上方手繪插圖）</label>
+          <input id="editCustomEmoji" type="text" maxlength="6" placeholder="例如：🌸 或留空"
+            class="w-full bg-blush-50/70 border border-paper-border rounded-xl px-3 py-2 text-xs text-ink-main focus:outline-none focus:border-blush-400">
+        </div>
+
+        <div>
+          <label class="block text-xs text-ink-sub mb-1">手帳主標題</label>
+          <input id="editAppTitle" type="text" maxlength="20" required
+            class="w-full bg-blush-50/70 border border-paper-border rounded-xl px-3 py-2.5 text-xs text-ink-main focus:outline-none focus:border-blush-400">
+        </div>
+
+        <div>
+          <label class="block text-xs text-ink-sub mb-1">封面座右銘</label>
+          <input id="editAppSubtitle" type="text" maxlength="40"
+            class="w-full bg-blush-50/70 border border-paper-border rounded-xl px-3 py-2.5 text-xs text-ink-main focus:outline-none focus:border-blush-400">
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="resetAppTitleBtn" class="text-xs text-ink-sub hover:text-blush-600 underline">恢復預設</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeAppTitleModal()" class="px-3.5 py-2 bg-blush-50 hover:bg-blush-100 text-ink-sub text-xs rounded-xl transition">取消</button>
+            <button type="submit" class="px-4 py-2 bg-blush-500 hover:bg-blush-600 text-white text-xs font-medium rounded-xl shadow-soft transition">儲存設定</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 通用柔和確認視窗 ==================== -->
+  <div id="confirmDialog" class="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-ink-main/35 backdrop-blur-[2px] hidden opacity-0 transition-opacity duration-200">
+    <div class="bg-paper-card rounded-3xl w-full max-w-sm p-6 shadow-soft-lg border border-paper-border text-center transform scale-95 transition-transform duration-200">
+      <h4 id="confirmTitle" class="text-sm font-semibold text-ink-main mb-1.5">確定要執行這項操作嗎？</h4>
+      <p id="confirmMessage" class="text-xs text-ink-sub mb-5 leading-relaxed"></p>
+      <div class="flex gap-2">
+        <button type="button" id="cancelConfirmBtn" class="flex-1 py-2.5 rounded-xl bg-blush-50 hover:bg-blush-100 text-ink-sub text-xs font-medium transition">取消</button>
+        <button type="button" id="acceptConfirmBtn" class="flex-1 py-2.5 rounded-xl bg-rosewood-400 hover:bg-rosewood-500 text-white text-xs font-medium transition">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 浮動提示 Toast ==================== -->
+  <div id="toastNotification" class="fixed top-5 left-1/2 -translate-x-1/2 z-[80] px-4 py-2.5 rounded-full bg-ink-main/90 backdrop-blur text-white text-xs font-medium tracking-wide shadow-soft transition-all duration-300 opacity-0 -translate-y-3 pointer-events-none">
+    <span id="toastMessage">已儲存完成</span>
+  </div>
+
+  <!-- ==================== 核心 JavaScript 邏輯 ==================== -->
+  <script>
+    // --- LocalStorage Keys (含向下相容舊版) ---
+    const KEY_APP_META = 'soft_journal_meta_v2';
+    const KEY_LEDGERS = 'soft_journal_ledgers_v2';
+    const KEY_CATEGORIES = 'soft_journal_categories_v2';
+    const KEY_RECORDS = 'soft_journal_records_v2';
+    const KEY_BUDGET = 'soft_journal_budget_v2';
+
+    // 舊版 key 供自動升級遷移使用
+    const LEGACY_KEYS = {
+      appInfo: 'sweet_journal_app_info_v1',
+      accounts: 'sweet_journal_accounts_v1',
+      categories: 'sweet_journal_categories_v1',
+      records: 'sweet_journal_records_v1',
+      budget: 'sweet_journal_budget_v1'
+    };
+
+    // 5 款手繪風 SVG 封面小插圖
+    const COVER_SVGS = {
+      notebook: `<svg viewBox="0 0 48 48" fill="none" class="w-full h-full">
+        <ellipse cx="24" cy="26" rx="16" ry="13" fill="#F4D7D5" fill-opacity="0.55"/>
+        <path d="M10 33C15 30 20 30 24 33C28 30 33 30 38 33L37 15C33 12 28 13 24 16C20 13 15 12 11 15L10 33Z" fill="#FFFCFB" stroke="#755B58" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M24 16V33" stroke="#755B58" stroke-width="1.2"/>
+        <path d="M15 21H20M15 25H19M28 21H33M28 25H32" stroke="#CFA09C" stroke-width="1.1" stroke-linecap="round"/>
+        <path d="M31 13V35L33.5 32.5L36 35V13" fill="#EBD1CE" stroke="#755B58" stroke-width="0.9" stroke-linejoin="round"/>
+      </svg>`,
+      teacup: `<svg viewBox="0 0 48 48" fill="none" class="w-full h-full">
+        <ellipse cx="24" cy="27" rx="15" ry="12" fill="#F9E6DA" fill-opacity="0.6"/>
+        <path d="M13 20H33L30.5 35C30 37 28 38 26 38H20C18 38 16 37 15.5 35L13 20Z" fill="#FFFCFB" stroke="#755B58" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M33 24C37 24 38.5 27 37.5 30C36.5 32 34 33 31 33" stroke="#755B58" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M10 38.5C16 40.5 30 40.5 36 38.5" stroke="#755B58" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M20 15C19 12 22 10 21 7" stroke="#CFA09C" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M27 14C26 11 29 9 28 6" stroke="#CFA09C" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>`,
+      sakura: `<svg viewBox="0 0 48 48" fill="none" class="w-full h-full">
+        <ellipse cx="24" cy="24" rx="15" ry="14" fill="#F9ECEB" fill-opacity="0.7"/>
+        <path d="M9 36C18 28 28 20 38 12" stroke="#755B58" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="22" cy="25" r="5.5" fill="#F4D7D5" stroke="#755B58" stroke-width="1.1"/>
+        <circle cx="22" cy="25" r="1.6" fill="#CFA09C"/>
+        <circle cx="32" cy="18" r="4.2" fill="#F5E2E0" stroke="#755B58" stroke-width="1"/>
+        <circle cx="32" cy="18" r="1.2" fill="#CFA09C"/>
+        <path d="M16 30C12 28 11 24 14 23C16 24 17 27 16 30Z" fill="#EDF3EF" stroke="#7FA190" stroke-width="1"/>
+      </svg>`,
+      jar: `<svg viewBox="0 0 48 48" fill="none" class="w-full h-full">
+        <ellipse cx="24" cy="28" rx="15" ry="12" fill="#EEDCE2" fill-opacity="0.55"/>
+        <rect x="16" y="10" width="16" height="5" rx="2" fill="#F5E2E0" stroke="#755B58" stroke-width="1.3"/>
+        <path d="M15 15H33L36 22V36C36 38.2 34.2 40 32 40H16C13.8 40 12 38.2 12 36V22L15 15Z" fill="#FFFCFB" stroke="#755B58" stroke-width="1.4" stroke-linejoin="round"/>
+        <circle cx="20" cy="33" r="3" fill="#F9E6DA" stroke="#CFA09C" stroke-width="1"/>
+        <circle cx="27" cy="32" r="3.2" fill="#F4D7D5" stroke="#CFA09C" stroke-width="1"/>
+        <circle cx="24" cy="26" r="2.6" fill="#EDF3EF" stroke="#7FA190" stroke-width="1"/>
+      </svg>`,
+      envelope: `<svg viewBox="0 0 48 48" fill="none" class="w-full h-full">
+        <ellipse cx="24" cy="26" rx="16" ry="12" fill="#F5E2E0" fill-opacity="0.6"/>
+        <rect x="8" y="15" width="32" height="22" rx="4" fill="#FFFCFB" stroke="#755B58" stroke-width="1.4"/>
+        <path d="M9 17L24 27L39 17" stroke="#755B58" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="27" r="3.5" fill="#EBD1CE" stroke="#CFA09C" stroke-width="1"/>
+      </svg>`
+    };
+
+    // 7 款低飽和柔和帳本色票
+    const LEDGER_COLORS = [
+      { hex: '#F5E2E0', label: '櫻霧淡粉' },
+      { hex: '#EEDCE2', label: '丁香霧粉' },
+      { hex: '#F9E6DA', label: '奶茶杏色' },
+      { hex: '#EDF3EF', label: '鼠尾草綠' },
+      { hex: '#E8EEF2', label: '薄霧藍灰' },
+      { hex: '#F3EFF4', label: '淡藕紫色' },
+      { hex: '#F5EFE6', label: '燕麥暖白' }
+    ];
+
+    const DEFAULT_META = {
+      title: '日日手帳',
+      subtitle: '「理清每一筆日常與調度，溫柔對待生活。」',
+      coverSvg: 'notebook',
+      customEmoji: ''
+    };
+
+    const DEFAULT_LEDGERS = [
+      { id: 'acc_1', name: '薪轉主力戶', initialBalance: 52000, color: '#F5E2E0', note: '固定入帳與扣款' },
+      { id: 'acc_2', name: '高利數位存簿', initialBalance: 128000, color: '#F3EFF4', note: '儲蓄與預備金' },
+      { id: 'acc_3', name: '零用 / LINE Pay', initialBalance: 8600, color: '#F9E6DA', note: '日常餐飲與小額' }
+    ];
+
+    const DEFAULT_CATEGORIES = {
+      expense: [
+        { id: 'exp_food', name: '餐飲甜點', icon: '🍰' },
+        { id: 'exp_drink', name: '咖啡茶飲', icon: '☕' },
+        { id: 'exp_grocery', name: '日常採買', icon: '🧺' },
+        { id: 'exp_cloth', name: '穿搭飾品', icon: '🎀' },
+        { id: 'exp_beauty', name: '保養護理', icon: '🧴' },
+        { id: 'exp_trans', name: '交通通勤', icon: '🚇' },
+        { id: 'exp_fun', name: '藝文休閒', icon: '📚' },
+        { id: 'exp_other', name: '其他支出', icon: '🌸' }
+      ],
+      income: [
+        { id: 'inc_salary', name: '薪資收入', icon: '💼' },
+        { id: 'inc_bonus', name: '獎金接案', icon: '🎁' },
+        { id: 'inc_invest', name: '利息分紅', icon: '📈' },
+        { id: 'inc_other', name: '其他收入', icon: '🧧' }
+      ]
+    };
+
+    function getTodayDate(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function createSampleRecords() {
+      return [
+        { id: 'rec-' + (Date.now() + 1), type: 'transfer', amount: 8000, fromAccountId: 'acc_1', toAccountId: 'acc_3', date: getTodayDate(0), note: '轉入本月零用與咖啡預算' },
+        { id: 'rec-' + (Date.now() + 2), type: 'expense', amount: 165, accountId: 'acc_3', category: '餐飲甜點', date: getTodayDate(0), note: '午後蛋糕與花草茶' },
+        { id: 'rec-' + (Date.now() + 3), type: 'expense', amount: 85, accountId: 'acc_3', category: '咖啡茶飲', date: getTodayDate(-1), note: '熱拿鐵去冰' },
+        { id: 'rec-' + (Date.now() + 4), type: 'transfer', amount: 20000, fromAccountId: 'acc_1', toAccountId: 'acc_2', date: getTodayDate(-2), note: '固定轉存高利活存' },
+        { id: 'rec-' + (Date.now() + 5), type: 'income', amount: 45000, accountId: 'acc_1', category: '薪資收入', date: getTodayDate(-3), note: '本月薪資入帳' }
+      ];
+    }
+
+    // --- 全域狀態 ---
+    let appMeta = { ...DEFAULT_META };
+    let ledgers = [];
+    let categories = { expense: [], income: [] };
+    let records = [];
+    let monthlyBudget = 20000;
+
+    let selectedDateCursor = new Date();
+    let selectedLedgerFilter = 'all';
+    let selectedTypeFilter = 'all';
+    let currentSearchTerm = '';
+    let currentRecordMode = 'expense';
+    let catMgrTab = 'expense';
+    let categoryChartInstance = null;
+    let pendingConfirmAction = null;
+    let deletingLedgerId = null;
+
+    // --- 初始化 ---
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAndMigrateData();
+      setupEventListeners();
+      renderApp();
+    });
+
+    // 安全讀取並自動相容舊版格式
+    function loadAndMigrateData() {
+      try {
+        const v2Meta = localStorage.getItem(KEY_APP_META);
+        if (v2Meta) {
+          appMeta = { ...DEFAULT_META, ...JSON.parse(v2Meta) };
+        } else {
+          const oldInfo = localStorage.getItem(LEGACY_KEYS.appInfo);
+          if (oldInfo) {
+            const parsed = JSON.parse(oldInfo);
+            appMeta = {
+              title: parsed.title || DEFAULT_META.title,
+              subtitle: parsed.subtitle || DEFAULT_META.subtitle,
+              coverSvg: 'notebook',
+              customEmoji: ''
+            };
+          }
+        }
+
+        const v2Ledgers = localStorage.getItem(KEY_LEDGERS);
+        if (v2Ledgers) {
+          ledgers = JSON.parse(v2Ledgers);
+        } else {
+          const oldAcc = localStorage.getItem(LEGACY_KEYS.accounts);
+          if (oldAcc) {
+            const parsedAcc = JSON.parse(oldAcc);
+            ledgers = parsedAcc.map((a, idx) => ({
+              id: a.id || ('acc_' + Date.now() + '_' + idx),
+              name: a.name || `帳本 ${idx + 1}`,
+              initialBalance: Number(a.initialBalance) || 0,
+              color: LEDGER_COLORS[idx % LEDGER_COLORS.length].hex,
+              note: ''
+            }));
+          } else {
+            ledgers = JSON.parse(JSON.stringify(DEFAULT_LEDGERS));
+          }
+        }
+
+        if (!Array.isArray(ledgers) || ledgers.length === 0) {
+          ledgers = JSON.parse(JSON.stringify(DEFAULT_LEDGERS));
+        }
+
+        const v2Cats = localStorage.getItem(KEY_CATEGORIES) || localStorage.getItem(LEGACY_KEYS.categories);
+        categories = v2Cats ? JSON.parse(v2Cats) : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+
+        const v2Recs = localStorage.getItem(KEY_RECORDS) || localStorage.getItem(LEGACY_KEYS.records);
+        records = v2Recs ? JSON.parse(v2Recs) : createSampleRecords();
+
+        const v2Budget = localStorage.getItem(KEY_BUDGET) || localStorage.getItem(LEGACY_KEYS.budget);
+        if (v2Budget !== null && v2Budget !== '') monthlyBudget = Number(v2Budget) || 0;
+      } catch (err) {
+        console.error('Data load error:', err);
+        appMeta = { ...DEFAULT_META };
+        ledgers = JSON.parse(JSON.stringify(DEFAULT_LEDGERS));
+        categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+        records = createSampleRecords();
+      }
+      saveAllData();
+    }
+
+    function saveAllData() {
+      localStorage.setItem(KEY_APP_META, JSON.stringify(appMeta));
+      localStorage.setItem(KEY_LEDGERS, JSON.stringify(ledgers));
+      localStorage.setItem(KEY_CATEGORIES, JSON.stringify(categories));
+      localStorage.setItem(KEY_RECORDS, JSON.stringify(records));
+      localStorage.setItem(KEY_BUDGET, String(monthlyBudget));
+    }
+
+    // 計算每個帳本即時餘額
+    function calculateLedgerBalances() {
+      const map = {};
+      ledgers.forEach(l => {
+        map[l.id] = Number(l.initialBalance) || 0;
+      });
+      records.forEach(r => {
+        const amt = Number(r.amount) || 0;
+        if (r.type === 'expense' && map[r.accountId] !== undefined) map[r.accountId] -= amt;
+        else if (r.type === 'income' && map[r.accountId] !== undefined) map[r.accountId] += amt;
+        else if (r.type === 'transfer') {
+          if (map[r.fromAccountId] !== undefined) map[r.fromAccountId] -= amt;
+          if (map[r.toAccountId] !== undefined) map[r.toAccountId] += amt;
+        }
+      });
+      return map;
+    }
+
+    function getLedgerById(id) {
+      return ledgers.find(l => l.id === id);
+    }
+
+    function getLedgerName(id) {
+      const found = getLedgerById(id);
+      return found ? found.name : '已移除帳本';
+    }
+
+    function getCurrentMonthRecords() {
+      const ym = `${selectedDateCursor.getFullYear()}-${String(selectedDateCursor.getMonth() + 1).padStart(2, '0')}`;
+      return records.filter(r => r.date && r.date.startsWith(ym));
+    }
+
+    // --- 整體畫面渲染 ---
+    function renderApp() {
+      renderHeader();
+      renderMonthLabel();
+      renderLedgersStrip();
+      renderSummaryCard();
+      renderLedgerFilterPills();
+      renderTimeline();
+      renderAnalytics();
+      document.getElementById('settingBudgetInput').value = monthlyBudget;
+    }
+
+    function renderHeader() {
+      const title = appMeta.title || DEFAULT_META.title;
+      const subtitle = appMeta.subtitle ?? DEFAULT_META.subtitle;
+      document.getElementById('appTitleDisplay').textContent = title;
+      document.getElementById('appSubtitleDisplay').textContent = subtitle;
+      document.title = `${title} ‧ 淡粉文青多帳本記帳`;
+
+      const iconContainer = document.getElementById('appIconDisplay');
+      if (appMeta.customEmoji && appMeta.customEmoji.trim()) {
+        iconContainer.innerHTML = `<span class="text-2xl sm:text-3xl leading-none">${escapeHtml(appMeta.customEmoji.trim())}</span>`;
+      } else {
+        iconContainer.innerHTML = COVER_SVGS[appMeta.coverSvg] || COVER_SVGS.notebook;
+      }
+    }
+
+    function renderMonthLabel() {
+      const y = selectedDateCursor.getFullYear();
+      const m = selectedDateCursor.getMonth() + 1;
+      document.getElementById('currentMonthLabel').textContent = `${y}年 ${m}月`;
+      document.getElementById('chartMonthBadge').textContent = `${m}月`;
+    }
+
+    // 渲染動態帳本卡片列 + 「＋ 新增帳本」卡片
+    function renderLedgersStrip() {
+      const strip = document.getElementById('ledgersCardStrip');
+      strip.innerHTML = '';
+      document.getElementById('ledgerCountBadge').textContent = `${ledgers.length} 個`;
+      const balances = calculateLedgerBalances();
+
+      ledgers.forEach(l => {
+        const bal = balances[l.id] || 0;
+        const isActive = selectedLedgerFilter === l.id;
+        const card = document.createElement('div');
+        card.className = `snap-start shrink-0 w-[64vw] sm:w-auto p-3.5 rounded-2xl border transition cursor-pointer relative ${
+          isActive ? 'bg-white ring-2 ring-blush-400 border-blush-400 shadow-soft' : 'bg-paper-card border-paper-border hover:border-blush-300 shadow-sm'
+        }`;
+        card.style.backgroundImage = isActive ? 'none' : `linear-gradient(155deg, #FFFCFB 30%, ${l.color || '#F5E2E0'}70 100%)`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-1 mb-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-ink-line/20" style="background-color: ${l.color || '#F5E2E0'}"></span>
+              <span class="text-xs font-semibold text-ink-main truncate">${escapeHtml(l.name)}</span>
+            </div>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-full shrink-0 ${isActive ? 'bg-blush-400 text-white' : 'bg-white/80 text-ink-sub'}">
+              ${isActive ? '檢視中' : '帳本'}
+            </span>
+          </div>
+          <div class="flex items-baseline gap-1 mt-1">
+            <span class="text-[10px] text-ink-sub">NT$</span>
+            <span class="text-base font-semibold text-ink-main tracking-tight">${bal.toLocaleString()}</span>
+          </div>
+          <p class="text-[10px] text-ink-muted truncate mt-0.5">${l.note ? escapeHtml(l.note) : '點擊篩選此帳本明細'}</p>
+        `;
+
+        card.addEventListener('click', () => {
+          selectedLedgerFilter = (selectedLedgerFilter === l.id) ? 'all' : l.id;
+          renderApp();
+        });
+        strip.appendChild(card);
+      });
+
+      // 右側常駐「＋ 新增帳本」虛線卡片
+      const addCard = document.createElement('button');
+      addCard.type = 'button';
+      addCard.className = 'snap-start shrink-0 w-[44vw] sm:w-auto min-h-[88px] p-3 rounded-2xl hand-dashed bg-blush-50/60 hover:bg-blush-100/70 transition flex flex-col items-center justify-center gap-1 text-ink-sub hover:text-ink-main';
+      addCard.innerHTML = `
+        <span class="w-7 h-7 rounded-full bg-white border border-paper-border flex items-center justify-center text-blush-500 text-sm">＋</span>
+        <span class="text-xs font-medium">新增帳本</span>
+      `;
+      addCard.addEventListener('click', () => openLedgerFormModal());
+      strip.appendChild(addCard);
+    }
+
+    // 渲染總覽數據卡片
+    function renderSummaryCard() {
+      const balances = calculateLedgerBalances();
+      const totalAssets = Object.values(balances).reduce((a, b) => a + b, 0);
+      const monthData = getCurrentMonthRecords();
+
+      const scopeBadge = document.getElementById('summaryScopeBadge');
+      const clearBtn = document.getElementById('clearLedgerFilterBtn');
+      const totalBalEl = document.getElementById('summaryTotalBalance');
+      const flowBar = document.getElementById('singleLedgerFlowBar');
+
+      let exp = 0, inc = 0, transferSum = 0, inFlow = 0, outFlow = 0;
+
+      if (selectedLedgerFilter === 'all') {
+        scopeBadge.textContent = '全部帳本總覽';
+        clearBtn.classList.add('hidden');
+        totalBalEl.innerHTML = `總資產 <strong class="text-ink-main font-semibold">NT$ ${totalAssets.toLocaleString()}</strong>`;
+        flowBar.classList.add('hidden');
+        document.getElementById('thirdMetricLabel').textContent = '帳本互轉';
+
+        monthData.forEach(r => {
+          const amt = Number(r.amount) || 0;
+          if (r.type === 'expense') exp += amt;
+          else if (r.type === 'income') inc += amt;
+          else if (r.type === 'transfer') transferSum += amt;
+        });
+      } else {
+        const lObj = getLedgerById(selectedLedgerFilter);
+        const lBal = balances[selectedLedgerFilter] || 0;
+        scopeBadge.textContent = `帳本：${lObj ? lObj.name : ''}`;
+        clearBtn.classList.remove('hidden');
+        totalBalEl.innerHTML = `目前餘額 <strong class="text-ink-main font-semibold">NT$ ${lBal.toLocaleString()}</strong>`;
+        document.getElementById('thirdMetricLabel').textContent = '互轉淨額';
+
+        monthData.forEach(r => {
+          const amt = Number(r.amount) || 0;
+          if (r.type === 'expense' && r.accountId === selectedLedgerFilter) exp += amt;
+          else if (r.type === 'income' && r.accountId === selectedLedgerFilter) inc += amt;
+          else if (r.type === 'transfer') {
+            if (r.toAccountId === selectedLedgerFilter) inFlow += amt;
+            if (r.fromAccountId === selectedLedgerFilter) outFlow += amt;
+          }
+        });
+        transferSum = inFlow - outFlow;
+        document.getElementById('singleLedgerIn').textContent = `NT$ ${inFlow.toLocaleString()}`;
+        document.getElementById('singleLedgerOut').textContent = `NT$ ${outFlow.toLocaleString()}`;
+        flowBar.classList.remove('hidden');
+      }
+
+      document.getElementById('monthExpense').textContent = `NT$ ${exp.toLocaleString()}`;
+      document.getElementById('monthIncome').textContent = `NT$ ${inc.toLocaleString()}`;
+      document.getElementById('monthTransfer').textContent = `${selectedLedgerFilter !== 'all' && transferSum > 0 ? '+' : ''}NT$ ${transferSum.toLocaleString()}`;
+
+      // 預算條（以全月支出計算）
+      const allMonthExp = monthData.filter(r => r.type === 'expense').reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      const pct = monthlyBudget > 0 ? Math.min(Math.round((allMonthExp / monthlyBudget) * 100), 100) : 0;
+      const bar = document.getElementById('budgetProgressBar');
+      const text = document.getElementById('budgetText');
+      bar.style.width = `${pct}%`;
+
+      if (monthlyBudget > 0 && allMonthExp > monthlyBudget) {
+        text.textContent = `已超支 NT$ ${(allMonthExp - monthlyBudget).toLocaleString()}`;
+        text.className = 'text-rosewood-500 font-medium text-[11px]';
+        bar.className = 'h-full bg-rosewood-400 rounded-full transition-all duration-500';
+      } else {
+        const remain = Math.max(monthlyBudget - allMonthExp, 0);
+        text.textContent = `剩餘 NT$ ${remain.toLocaleString()}（已用 ${pct}%）`;
+        text.className = 'text-ink-sub text-[11px]';
+        bar.className = 'h-full bg-gradient-to-r from-blush-300 via-blush-400 to-blush-500 rounded-full transition-all duration-500';
+      }
+    }
+
+    function renderLedgerFilterPills() {
+      const box = document.getElementById('ledgerFilterContainer');
+      box.innerHTML = '';
+
+      const makePill = (label, active, onClick, dotColor = null) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition flex items-center gap-1.5 ${
+          active ? 'bg-blush-400 text-white shadow-sm' : 'bg-paper-card text-ink-sub border border-paper-border hover:bg-blush-50'
+        }`;
+        if (dotColor) {
+          b.innerHTML = `<span class="w-2 h-2 rounded-full border border-ink-line/20" style="background-color:${dotColor}"></span><span>${escapeHtml(label)}</span>`;
+        } else {
+          b.textContent = label;
+        }
+        b.addEventListener('click', onClick);
+        return b;
+      };
+
+      box.appendChild(makePill('全部帳本綜合', selectedLedgerFilter === 'all', () => {
+        selectedLedgerFilter = 'all';
+        renderApp();
+      }));
+
+      ledgers.forEach(l => {
+        box.appendChild(makePill(l.name, selectedLedgerFilter === l.id, () => {
+          selectedLedgerFilter = l.id;
+          renderApp();
+        }, l.color));
+      });
+    }
+
+    // 渲染時間軸明細
+    function renderTimeline() {
+      const container = document.getElementById('timelineContainer');
+      const emptyBox = document.getElementById('emptyTimeline');
+      const monthData = getCurrentMonthRecords();
+
+      const filtered = monthData.filter(r => {
+        if (selectedLedgerFilter !== 'all') {
+          if (r.type === 'transfer') {
+            if (r.fromAccountId !== selectedLedgerFilter && r.toAccountId !== selectedLedgerFilter) return false;
+          } else {
+            if (r.accountId !== selectedLedgerFilter) return false;
+          }
+        }
+        if (selectedTypeFilter !== 'all' && r.type !== selectedTypeFilter) return false;
+        if (currentSearchTerm.trim()) {
+          const kw = currentSearchTerm.toLowerCase();
+          const fields = [
+            r.note || '',
+            r.category || '',
+            getLedgerName(r.accountId),
+            getLedgerName(r.fromAccountId),
+            getLedgerName(r.toAccountId)
+          ].join(' ').toLowerCase();
+          if (!fields.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('filteredCountText').textContent = `${filtered.length} 筆紀錄`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyBox.classList.remove('hidden');
+        return;
+      }
+      emptyBox.classList.add('hidden');
+
+      filtered.sort((a, b) => b.date.localeCompare(a.date));
+      const grouped = {};
+      filtered.forEach(r => {
+        if (!grouped[r.date]) grouped[r.date] = [];
+        grouped[r.date].push(r);
+      });
+
+      const weekdays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+      let html = '';
+
+      Object.keys(grouped).forEach(dateStr => {
+        const dObj = new Date(dateStr + 'T00:00:00');
+        const label = `${dObj.getMonth() + 1}月${dObj.getDate()}日`;
+        const wk = weekdays[dObj.getDay()];
+
+        html += `<div class="space-y-2">
+          <div class="flex items-center gap-2 px-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-blush-400"></span>
+            <span class="font-serif text-sm font-semibold text-ink-main">${label}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-paper-card border border-paper-border text-ink-sub">${wk}</span>
+          </div>
+          <div class="space-y-1.5">`;
+
+        grouped[dateStr].forEach(entry => {
+          if (entry.type === 'transfer') {
+            const fromName = getLedgerName(entry.fromAccountId);
+            const toName = getLedgerName(entry.toAccountId);
+            html += `
+              <div class="bg-paper-card rounded-2xl p-3 border border-mauve-200/80 shadow-sm flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-mauve-50 text-mauve-500 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center flex-wrap gap-1 mb-0.5">
+                      <span class="text-[11px] font-medium text-mauve-500 bg-mauve-50 border border-mauve-200/70 px-2 py-0.5 rounded-md">
+                        ${escapeHtml(fromName)} ➔ ${escapeHtml(toName)}
+                      </span>
+                    </div>
+                    <p class="text-[11px] text-ink-sub truncate">${entry.note ? escapeHtml(entry.note) : '帳本資金互轉'}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-sm font-semibold text-mauve-500">NT$ ${Number(entry.amount).toLocaleString()}</span>
+                  <button type="button" onclick="editRecordItem('${entry.id}')" class="w-7 h-7 rounded-lg hover:bg-blush-50 text-ink-muted hover:text-ink-main flex items-center justify-center" title="編輯">✎</button>
+                  <button type="button" onclick="deleteRecordItem('${entry.id}')" class="w-7 h-7 rounded-lg hover:bg-rosewood-50 text-ink-muted hover:text-rosewood-500 flex items-center justify-center" title="刪除">✕</button>
+                </div>
+              </div>`;
+          } else {
+            const isExp = entry.type === 'expense';
+            const catObj = (categories[entry.type] || []).find(c => c.name === entry.category);
+            const icon = catObj ? catObj.icon : (isExp ? '🌸' : '💰');
+            const ledgerObj = getLedgerById(entry.accountId);
+            const lName = ledgerObj ? ledgerObj.name : '已移除帳本';
+            const lColor = ledgerObj ? ledgerObj.color : '#F5E2E0';
+
+            html += `
+              <div class="bg-paper-card rounded-2xl p-3 border border-paper-border shadow-sm flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-base ${isExp ? 'bg-rosewood-50' : 'bg-sage-50'}">
+                    ${icon}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center flex-wrap gap-1.5 mb-0.5">
+                      <span class="text-xs font-semibold text-ink-main">${escapeHtml(entry.category)}</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full text-ink-sub border border-paper-border" style="background-color:${lColor}66">${escapeHtml(lName)}</span>
+                    </div>
+                    <p class="text-[11px] text-ink-sub truncate">${entry.note ? escapeHtml(entry.note) : '無備註'}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-sm font-semibold ${isExp ? 'text-rosewood-400' : 'text-sage-400'}">
+                    ${isExp ? '-' : '+'} NT$ ${Number(entry.amount).toLocaleString()}
+                  </span>
+                  <button type="button" onclick="editRecordItem('${entry.id}')" class="w-7 h-7 rounded-lg hover:bg-blush-50 text-ink-muted hover:text-ink-main flex items-center justify-center" title="編輯">✎</button>
+                  <button type="button" onclick="deleteRecordItem('${entry.id}')" class="w-7 h-7 rounded-lg hover:bg-rosewood-50 text-ink-muted hover:text-rosewood-500 flex items-center justify-center" title="刪除">✕</button>
+                </div>
+              </div>`;
+          }
+        });
+
+        html += `</div></div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    // 渲染收支圖表與各帳本餘額對比
+    function renderAnalytics() {
+      const monthExp = getCurrentMonthRecords().filter(r => r.type === 'expense');
+      const catMap = {};
+      let totalExp = 0;
+
+      monthExp.forEach(r => {
+        const amt = Number(r.amount) || 0;
+        totalExp += amt;
+        catMap[r.category] = (catMap[r.category] || 0) + amt;
+      });
+
+      document.getElementById('chartCenterTotal').textContent = `NT$ ${totalExp.toLocaleString()}`;
+
+      const sorted = Object.keys(catMap).map(name => ({
+        name,
+        amount: catMap[name],
+        ratio: totalExp > 0 ? catMap[name] / totalExp : 0
+      })).sort((a, b) => b.amount - a.amount);
+
+      const morandiPalette = ['#DFB3AF', '#C9A8AC', '#E7CEC2', '#B7C8BD', '#C6BACB', '#E5BFC1', '#D4C2B7', '#D6D9CE'];
+
+      if (categoryChartInstance) categoryChartInstance.destroy();
+      const ctx = document.getElementById('categoryChart').getContext('2d');
+
+      if (sorted.length === 0) {
+        categoryChartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: { labels: ['尚無支出'], datasets: [{ data: [1], backgroundColor: ['#F5E2E0'], borderWidth: 0 }] },
+          options: { cutout: '76%', plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+        });
+      } else {
+        categoryChartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: sorted.map(s => s.name),
+            datasets: [{
+              data: sorted.map(s => s.amount),
+              backgroundColor: sorted.map((_, i) => morandiPalette[i % morandiPalette.length]),
+              borderWidth: 2,
+              borderColor: '#FFFCFB',
+              hoverOffset: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '74%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#564442',
+                callbacks: {
+                  label: (c) => ` NT$ ${c.raw.toLocaleString()} (${((c.raw / totalExp) * 100).toFixed(1)}%)`
+                }
+              }
+            }
+          }
+        });
+      }
+
+      const rankBox = document.getElementById('categoryRankList');
+      if (sorted.length === 0) {
+        rankBox.innerHTML = '<p class="text-xs text-center text-ink-sub py-2">這個月尚未有支出紀錄。</p>';
+      } else {
+        rankBox.innerHTML = sorted.map((item, idx) => {
+          const col = morandiPalette[idx % morandiPalette.length];
+          const pct = (item.ratio * 100).toFixed(1);
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background-color:${col}"></span>
+                  <span class="font-medium text-ink-main">${escapeHtml(item.name)}</span>
+                </div>
+                <span class="text-ink-sub"><strong class="text-ink-main">NT$ ${item.amount.toLocaleString()}</strong> (${pct}%)</span>
+              </div>
+              <div class="w-full h-1.5 bg-blush-50 rounded-full overflow-hidden">
+                <div class="h-full rounded-full" style="width:${pct}%; background-color:${col}"></div>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // 各帳本餘額對比條
+      const balances = calculateLedgerBalances();
+      const positiveTotal = ledgers.reduce((sum, l) => sum + Math.max(balances[l.id] || 0, 0), 0);
+      const allSum = ledgers.reduce((sum, l) => sum + (balances[l.id] || 0), 0);
+      document.getElementById('chartTotalAssetsBadge').textContent = `合計 NT$ ${allSum.toLocaleString()}`;
+
+      document.getElementById('ledgerBalanceCompareList').innerHTML = ledgers.map(l => {
+        const bal = balances[l.id] || 0;
+        const pct = positiveTotal > 0 ? Math.max(Math.round((Math.max(bal, 0) / positiveTotal) * 100), 0) : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-ink-main font-medium">${escapeHtml(l.name)}</span>
+              <span class="text-ink-sub"><strong class="text-ink-main">NT$ ${bal.toLocaleString()}</strong> (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-blush-50 rounded-full overflow-hidden border border-paper-border/60">
+              <div class="h-full rounded-full" style="width:${pct}%; background-color:${l.color || '#E0B4B0'}; filter: brightness(0.92);"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      // 本月互轉小結
+      const transfers = getCurrentMonthRecords().filter(r => r.type === 'transfer');
+      const totalTrans = transfers.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      document.getElementById('transferSummaryText').textContent = transfers.length > 0
+        ? `本月共完成 ${transfers.length} 筆帳本互轉調度，累計金額 NT$ ${totalTrans.toLocaleString()}。`
+        : '本月各帳本之間尚無互轉調度紀錄。';
+    }
+
+    // --- Modal 開關共用動畫 ---
+    function showModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      setTimeout(() => {
+        el.classList.remove('opacity-0');
+        const box = el.querySelector('.transform');
+        if (box) { box.classList.remove('scale-95'); box.classList.add('scale-100'); }
+      }, 10);
+    }
+
+    function hideModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('opacity-0');
+      const box = el.querySelector('.transform');
+      if (box) { box.classList.remove('scale-100'); box.classList.add('scale-95'); }
+      setTimeout(() => el.classList.add('hidden'), 200);
+    }
+
+    // --- 記帳紀錄 Modal ---
+    function openRecordModal(editData = null, defaultMode = 'expense') {
+      document.getElementById('recordForm').reset();
+      populateLedgerDropdowns();
+
+      if (editData) {
+        document.getElementById('recordModalTitle').textContent = '編輯帳目紀錄';
+        document.getElementById('recordSubmitBtn').textContent = '儲存修改';
+        document.getElementById('editEntryId').value = editData.id;
+        document.getElementById('inputAmount').value = editData.amount;
+        document.getElementById('inputDate').value = editData.date;
+        document.getElementById('inputNote').value = editData.note || '';
+        setRecordMode(editData.type);
+
+        if (editData.type === 'transfer') {
+          document.getElementById('transferFromSelect').value = editData.fromAccountId;
+          document.getElementById('transferToSelect').value = editData.toAccountId;
+        } else {
+          document.getElementById('singleLedgerSelect').value = editData.accountId || ledgers[0].id;
+          setupModalCategoryGrid(editData.type, editData.category);
+        }
+      } else {
+        document.getElementById('recordModalTitle').textContent = '新增帳目紀錄';
+        document.getElementById('recordSubmitBtn').textContent = '儲存這筆紀錄';
+        document.getElementById('editEntryId').value = '';
+        document.getElementById('inputDate').value = getTodayDate(0);
+        setRecordMode(defaultMode);
+        if (selectedLedgerFilter !== 'all' && defaultMode !== 'transfer') {
+          document.getElementById('singleLedgerSelect').value = selectedLedgerFilter;
+        }
+      }
+
+      document.getElementById('transferWarning').classList.add('hidden');
+      showModal('recordModal');
+    }
+
+    function closeRecordModal() { hideModal('recordModal'); }
+
+    function setRecordMode(mode) {
+      currentRecordMode = mode;
+      document.querySelectorAll('.mode-tab').forEach(b => {
+        if (b.dataset.mode === mode) {
+          b.className = 'mode-tab py-2 rounded-xl text-xs font-medium transition bg-blush-400 text-white shadow-sm';
+        } else {
+          b.className = 'mode-tab py-2 rounded-xl text-xs font-medium transition text-ink-sub hover:text-ink-main';
+        }
+      });
+
+      const std = document.getElementById('standardFields');
+      const trf = document.getElementById('transferFields');
+
+      if (mode === 'transfer') {
+        std.classList.add('hidden');
+        trf.classList.remove('hidden');
+        const notEnough = ledgers.length < 2;
+        document.getElementById('transferNotEnoughHint').classList.toggle('hidden', !notEnough);
+        document.getElementById('transferSelectGroup').classList.toggle('hidden', notEnough);
+      } else {
+        std.classList.remove('hidden');
+        trf.classList.add('hidden');
+        setupModalCategoryGrid(mode);
+      }
+    }
+
+    function populateLedgerDropdowns() {
+      const opts = ledgers.map(l => `<option value="${l.id}">${escapeHtml(l.name)}</option>`).join('');
+      const single = document.getElementById('singleLedgerSelect');
+      const from = document.getElementById('transferFromSelect');
+      const to = document.getElementById('transferToSelect');
+      const prevSingle = single.value;
+
+      single.innerHTML = opts;
+      from.innerHTML = opts;
+      to.innerHTML = opts;
+
+      if (prevSingle && getLedgerById(prevSingle)) single.value = prevSingle;
+      if (ledgers.length >= 2) to.selectedIndex = 1;
+    }
+
+    function setupModalCategoryGrid(type, selectedName = null) {
+      const grid = document.getElementById('modalCategoryGrid');
+      grid.innerHTML = '';
+      const list = categories[type] || [];
+
+      list.forEach((cat, idx) => {
+        const isSel = selectedName ? cat.name === selectedName : idx === 0;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `cat-chip flex flex-col items-center justify-center p-2 rounded-2xl border transition ${
+          isSel ? 'bg-blush-100 border-blush-400 text-ink-main ring-1 ring-blush-300' : 'bg-blush-50/50 border-paper-border text-ink-sub hover:bg-white'
+        }`;
+        btn.innerHTML = `<span class="text-base mb-0.5">${cat.icon}</span><span class="text-[11px] truncate w-full text-center">${escapeHtml(cat.name)}</span>`;
+        btn.addEventListener('click', () => {
+          grid.querySelectorAll('.cat-chip').forEach(c => {
+            c.className = 'cat-chip flex flex-col items-center justify-center p-2 rounded-2xl border transition bg-blush-50/50 border-paper-border text-ink-sub hover:bg-white';
+          });
+          btn.className = 'cat-chip flex flex-col items-center justify-center p-2 rounded-2xl border transition bg-blush-100 border-blush-400 text-ink-main ring-1 ring-blush-300';
+          document.getElementById('selectedCategory').value = cat.name;
+        });
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('selectedCategory').value = selectedName || (list[0] ? list[0].name : '未分類');
+    }
+
+    // --- 帳本管理與新增/編輯/安全刪除 ---
+    function openLedgerManager() {
+      renderLedgerManagerList();
+      showModal('ledgerManagerModal');
+    }
+
+    function closeLedgerManager() {
+      hideModal('ledgerManagerModal');
+      renderApp();
+    }
+
+    function renderLedgerManagerList() {
+      const list = document.getElementById('ledgerManagerList');
+      const balances = calculateLedgerBalances();
+      list.innerHTML = '';
+
+      ledgers.forEach(l => {
+        const bal = balances[l.id] || 0;
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-2xl border border-paper-border bg-white flex items-center justify-between gap-2';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-4 h-4 rounded-full shrink-0 border border-ink-line/20" style="background-color:${l.color || '#F5E2E0'}"></span>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-ink-main truncate">${escapeHtml(l.name)}</p>
+              <p class="text-[11px] text-ink-sub truncate">餘額 NT$ ${bal.toLocaleString()}${l.note ? ' ‧ ' + escapeHtml(l.note) : ''}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" class="edit-l-btn px-2.5 py-1 rounded-lg bg-blush-50 hover:bg-blush-100 text-ink-main text-[11px]">編輯</button>
+            <button type="button" class="del-l-btn px-2 py-1 rounded-lg bg-rosewood-50 hover:bg-rosewood-400/20 text-rosewood-500 text-[11px]">刪除</button>
+          </div>
+        `;
+        row.querySelector('.edit-l-btn').addEventListener('click', () => openLedgerFormModal(l));
+        row.querySelector('.del-l-btn').addEventListener('click', () => openDeleteLedgerModal(l.id));
+        list.appendChild(row);
+      });
+    }
+
+    function openLedgerFormModal(ledgerData = null) {
+      document.getElementById('ledgerForm').reset();
+      const swatchesBox = document.getElementById('ledgerColorSwatches');
+      const selectedColor = ledgerData ? ledgerData.color : LEDGER_COLORS[ledgers.length % LEDGER_COLORS.length].hex;
+      document.getElementById('selectedLedgerColor').value = selectedColor;
+
+      swatchesBox.innerHTML = '';
+      LEDGER_COLORS.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-8 h-8 rounded-full border transition ${c.hex === selectedColor ? 'ring-2 ring-ink-line scale-105 border-white' : 'border-ink-line/20 hover:scale-105'}`;
+        btn.style.backgroundColor = c.hex;
+        btn.title = c.label;
+        btn.addEventListener('click', () => {
+          document.getElementById('selectedLedgerColor').value = c.hex;
+          swatchesBox.querySelectorAll('button').forEach(b => b.className = 'w-8 h-8 rounded-full border border-ink-line/20 hover:scale-105 transition');
+          btn.className = 'w-8 h-8 rounded-full border border-white ring-2 ring-ink-line scale-105 transition';
+        });
+        swatchesBox.appendChild(btn);
+      });
+
+      if (ledgerData) {
+        document.getElementById('ledgerFormTitle').textContent = '編輯帳本';
+        document.getElementById('editLedgerId').value = ledgerData.id;
+        document.getElementById('ledgerNameInput').value = ledgerData.name;
+        document.getElementById('ledgerInitialInput').value = ledgerData.initialBalance || 0;
+        document.getElementById('ledgerNoteInput').value = ledgerData.note || '';
+      } else {
+        document.getElementById('ledgerFormTitle').textContent = '新增帳本';
+        document.getElementById('editLedgerId').value = '';
+        document.getElementById('ledgerInitialInput').value = 0;
+        document.getElementById('ledgerNoteInput').value = '';
+      }
+
+      showModal('ledgerFormModal');
+    }
+
+    function closeLedgerFormModal() { hideModal('ledgerFormModal'); }
+
+    function openDeleteLedgerModal(id) {
+      if (ledgers.length <= 1) {
+        showToast('至少需要保留 1 個帳本唷');
+        return;
+      }
+      deletingLedgerId = id;
+      const target = getLedgerById(id);
+      const affected = records.filter(r => r.accountId === id || r.fromAccountId === id || r.toAccountId === id);
+      const desc = document.getElementById('deleteLedgerDesc');
+      const migBox = document.getElementById('deleteLedgerMigrationBox');
+
+      if (affected.length === 0) {
+        desc.textContent = `帳本「${target.name}」目前沒有任何帳目紀錄，刪除後立即移除。`;
+        migBox.classList.add('hidden');
+      } else {
+        desc.textContent = `帳本「${target.name}」內有 ${affected.length} 筆相關紀錄（含互轉）。請選擇要如何處理這些紀錄：`;
+        const others = ledgers.filter(l => l.id !== id);
+        document.getElementById('migrateTargetSelect').innerHTML = others.map(o => `<option value="${o.id}">${escapeHtml(o.name)}</option>`).join('');
+        migBox.classList.remove('hidden');
+      }
+      showModal('deleteLedgerModal');
+    }
+
+    function closeDeleteLedgerModal() {
+      deletingLedgerId = null;
+      hideModal('deleteLedgerModal');
+    }
+
+    // --- 分類管理 ---
+    function openCategoryManager() {
+      catMgrTab = 'expense';
+      renderCategoryManagerView();
+      showModal('categoryManagerModal');
+    }
+
+    function closeCategoryManager() {
+      hideModal('categoryManagerModal');
+      if (!document.getElementById('recordModal').classList.contains('hidden') && currentRecordMode !== 'transfer') {
+        setupModalCategoryGrid(currentRecordMode);
+      }
+      renderApp();
+    }
+
+    function renderCategoryManagerView() {
+      const eTab = document.getElementById('catMgrExpenseTab');
+      const iTab = document.getElementById('catMgrIncomeTab');
+      if (catMgrTab === 'expense') {
+        eTab.className = 'flex-1 py-1.5 rounded-xl text-xs font-medium bg-blush-400 text-white transition';
+        iTab.className = 'flex-1 py-1.5 rounded-xl text-xs font-medium text-ink-sub transition';
+      } else {
+        iTab.className = 'flex-1 py-1.5 rounded-xl text-xs font-medium bg-blush-400 text-white transition';
+        eTab.className = 'flex-1 py-1.5 rounded-xl text-xs font-medium text-ink-sub transition';
+      }
+
+      const box = document.getElementById('categoryTagsContainer');
+      box.innerHTML = '';
+      (categories[catMgrTab] || []).forEach(cat => {
+        const tag = document.createElement('div');
+        tag.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blush-50 border border-paper-border text-xs text-ink-main';
+        tag.innerHTML = `<span>${cat.icon}</span><span>${escapeHtml(cat.name)}</span>
+          <button type="button" class="w-4 h-4 ml-0.5 rounded-full hover:bg-rosewood-400/20 text-ink-muted hover:text-rosewood-500 flex items-center justify-center text-[10px]">✕</button>`;
+        tag.querySelector('button').addEventListener('click', () => {
+          showConfirmDialog(`刪除「${cat.name}」分類？`, '刪除後過往紀錄仍會保留原本名稱。', () => {
+            categories[catMgrTab] = categories[catMgrTab].filter(c => c.id !== cat.id);
+            saveAllData();
+            renderCategoryManagerView();
+            showToast(`已刪除「${cat.name}」`);
+          });
+        });
+        box.appendChild(tag);
+      });
+    }
+
+    // --- 手帳封面名稱與手繪 SVG 切換 ---
+    function openAppTitleModal() {
+      document.getElementById('editAppTitle').value = appMeta.title || DEFAULT_META.title;
+      document.getElementById('editAppSubtitle').value = appMeta.subtitle ?? DEFAULT_META.subtitle;
+      document.getElementById('editCustomEmoji').value = appMeta.customEmoji || '';
+      document.getElementById('selectedCoverSvg').value = appMeta.coverSvg || 'notebook';
+
+      const picker = document.getElementById('coverSvgPicker');
+      picker.innerHTML = '';
+      Object.keys(COVER_SVGS).forEach(key => {
+        const isSel = key === (appMeta.coverSvg || 'notebook');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `aspect-square rounded-2xl p-1.5 border transition ${isSel ? 'bg-blush-100 border-blush-400 ring-1 ring-blush-300' : 'bg-blush-50/60 border-paper-border hover:bg-white'}`;
+        btn.innerHTML = COVER_SVGS[key];
+        btn.addEventListener('click', () => {
+          document.getElementById('selectedCoverSvg').value = key;
+          document.getElementById('editCustomEmoji').value = '';
+          picker.querySelectorAll('button').forEach(b => b.className = 'aspect-square rounded-2xl p-1.5 border transition bg-blush-50/60 border-paper-border hover:bg-white');
+          btn.className = 'aspect-square rounded-2xl p-1.5 border transition bg-blush-100 border-blush-400 ring-1 ring-blush-300';
+        });
+        picker.appendChild(btn);
+      });
+      showModal('appTitleModal');
+    }
+
+    function closeAppTitleModal() { hideModal('appTitleModal'); }
+
+    // --- 事件綁定 ---
+    function setupEventListeners() {
+      // 封面與標題編輯
+      document.getElementById('appTitleContainer').addEventListener('click', openAppTitleModal);
+      document.getElementById('appCoverBadgeBtn').addEventListener('click', openAppTitleModal);
+      document.getElementById('appSubtitleDisplay').addEventListener('click', openAppTitleModal);
+
+      document.getElementById('resetAppTitleBtn').addEventListener('click', () => {
+        document.getElementById('editAppTitle').value = DEFAULT_META.title;
+        document.getElementById('editAppSubtitle').value = DEFAULT_META.subtitle;
+        document.getElementById('selectedCoverSvg').value = DEFAULT_META.coverSvg;
+        document.getElementById('editCustomEmoji').value = '';
+      });
+
+      document.getElementById('appTitleForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        appMeta = {
+          title: document.getElementById('editAppTitle').value.trim() || DEFAULT_META.title,
+          subtitle: document.getElementById('editAppSubtitle').value.trim(),
+          coverSvg: document.getElementById('selectedCoverSvg').value || 'notebook',
+          customEmoji: document.getElementById('editCustomEmoji').value.trim()
+        };
+        saveAllData();
+        renderHeader();
+        closeAppTitleModal();
+        showToast('手帳封面設定已更新');
+      });
+
+      // 月份切換
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        selectedDateCursor.setMonth(selectedDateCursor.getMonth() - 1);
+        renderApp();
+      });
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        selectedDateCursor.setMonth(selectedDateCursor.getMonth() + 1);
+        renderApp();
+      });
+
+      // 快捷按鈕
+      document.getElementById('openLedgerMgrBtn').addEventListener('click', openLedgerManager);
+      document.getElementById('openCategoryMgrBtn').addEventListener('click', openCategoryManager);
+      document.getElementById('quickTransferBtn').addEventListener('click', () => openRecordModal(null, 'transfer'));
+      document.getElementById('topAddBtn').addEventListener('click', () => openRecordModal());
+      document.getElementById('clearLedgerFilterBtn').addEventListener('click', () => {
+        selectedLedgerFilter = 'all';
+        renderApp();
+      });
+
+      // 頁籤切換
+      const tabs = {
+        timeline: [document.getElementById('tabTimeline'), document.getElementById('viewTimeline')],
+        analytics: [document.getElementById('tabAnalytics'), document.getElementById('viewAnalytics')],
+        settings: [document.getElementById('tabSettings'), document.getElementById('viewSettings')]
+      };
+      Object.keys(tabs).forEach(k => {
+        tabs[k][0].addEventListener('click', () => {
+          Object.values(tabs).forEach(([btn, view]) => {
+            btn.className = 'tab-btn px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition text-ink-sub hover:text-ink-main';
+            view.classList.add('hidden');
+          });
+          tabs[k][0].className = 'tab-btn px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition bg-blush-400 text-white shadow-sm';
+          tabs[k][1].classList.remove('hidden');
+          if (k === 'analytics') renderAnalytics();
+        });
+      });
+
+      // 類型過濾與搜尋
+      document.querySelectorAll('.type-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.type-filter-btn').forEach(b => {
+            b.className = 'type-filter-btn px-2.5 py-1 rounded-full bg-paper-card text-ink-sub hover:text-ink-main border border-paper-border text-[11px] transition';
+          });
+          btn.className = 'type-filter-btn px-2.5 py-1 rounded-full bg-ink-main text-white font-medium text-[11px] transition';
+          selectedTypeFilter = btn.dataset.type;
+          renderTimeline();
+        });
+      });
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        currentSearchTerm = e.target.value;
+        renderTimeline();
+      });
+
+      // 記帳表單模式切換
+      document.querySelectorAll('.mode-tab').forEach(b => {
+        b.addEventListener('click', () => setRecordMode(b.dataset.mode));
+      });
+
+      // 記帳表單送出
+      document.getElementById('recordForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('editEntryId').value;
+        const amount = parseFloat(document.getElementById('inputAmount').value);
+        const date = document.getElementById('inputDate').value;
+        const note = document.getElementById('inputNote').value.trim();
+
+        if (isNaN(amount) || amount <= 0) {
+          showToast('請輸入有效金額');
+          return;
+        }
+
+        const data = { amount, date, note };
+
+        if (currentRecordMode === 'transfer') {
+          if (ledgers.length < 2) {
+            showToast('請先新增另一個帳本再進行互轉');
+            return;
+          }
+          const fromId = document.getElementById('transferFromSelect').value;
+          const toId = document.getElementById('transferToSelect').value;
+          if (fromId === toId) {
+            document.getElementById('transferWarning').classList.remove('hidden');
+            return;
+          }
+          data.type = 'transfer';
+          data.fromAccountId = fromId;
+          data.toAccountId = toId;
+        } else {
+          data.type = currentRecordMode;
+          data.accountId = document.getElementById('singleLedgerSelect').value;
+          data.category = document.getElementById('selectedCategory').value;
+        }
+
+        if (editId) {
+          const idx = records.findIndex(r => r.id === editId);
+          if (idx !== -1) records[idx] = { id: editId, ...data };
+          showToast('紀錄已更新');
+        } else {
+          records.unshift({ id: 'rec-' + Date.now(), ...data });
+          showToast(currentRecordMode === 'transfer' ? '已記錄帳本互轉' : '已收錄至手帳');
+        }
+
+        saveAllData();
+        closeRecordModal();
+        const dObj = new Date(date + 'T00:00:00');
+        selectedDateCursor = dObj;
+        renderApp();
+      });
+
+      // 新增 / 編輯帳本表單送出
+      document.getElementById('ledgerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('editLedgerId').value;
+        const name = document.getElementById('ledgerNameInput').value.trim();
+        const initialBalance = Number(document.getElementById('ledgerInitialInput').value) || 0;
+        const color = document.getElementById('selectedLedgerColor').value || '#F5E2E0';
+        const note = document.getElementById('ledgerNoteInput').value.trim();
+
+        if (!name) {
+          showToast('請輸入帳本名稱');
+          return;
+        }
+
+        if (editId) {
+          const idx = ledgers.findIndex(l => l.id === editId);
+          if (idx !== -1) ledgers[idx] = { ...ledgers[idx], name, initialBalance, color, note };
+          showToast(`已更新帳本「${name}」`);
+        } else {
+          ledgers.push({ id: 'acc_' + Date.now(), name, initialBalance, color, note });
+          showToast(`已新增帳本「${name}」`);
+        }
+
+        saveAllData();
+        closeLedgerFormModal();
+        renderApp();
+        if (!document.getElementById('ledgerManagerModal').classList.contains('hidden')) {
+          renderLedgerManagerList();
+        }
+        if (!document.getElementById('recordModal').classList.contains('hidden')) {
+          populateLedgerDropdowns();
+          if (currentRecordMode === 'transfer') setRecordMode('transfer');
+        }
+      });
+
+      // 確認刪除帳本
+      document.getElementById('confirmDeleteLedgerBtn').addEventListener('click', () => {
+        if (!deletingLedgerId || ledgers.length <= 1) return;
+        const id = deletingLedgerId;
+        const affected = records.filter(r => r.accountId === id || r.fromAccountId === id || r.toAccountId === id);
+
+        if (affected.length > 0) {
+          const strategy = document.querySelector('input[name="delLedgerStrategy"]:checked').value;
+          if (strategy === 'migrate') {
+            const targetId = document.getElementById('migrateTargetSelect').value;
+            records = records.map(r => {
+              if (r.type === 'transfer') {
+                const nf = r.fromAccountId === id ? targetId : r.fromAccountId;
+                const nt = r.toAccountId === id ? targetId : r.toAccountId;
+                if (nf === nt) return null; // 轉移後若變成同帳本互轉則移除避免重複
+                return { ...r, fromAccountId: nf, toAccountId: nt };
+              }
+              return r.accountId === id ? { ...r, accountId: targetId } : r;
+            }).filter(Boolean);
+          } else {
+            records = records.filter(r => r.accountId !== id && r.fromAccountId !== id && r.toAccountId !== id);
+          }
+        }
+
+        ledgers = ledgers.filter(l => l.id !== id);
+        if (selectedLedgerFilter === id) selectedLedgerFilter = 'all';
+        saveAllData();
+        closeDeleteLedgerModal();
+        renderLedgerManagerList();
+        renderApp();
+        showToast('帳本已安全刪除');
+      });
+
+      // 分類管理 Tab 與新增
+      document.getElementById('catMgrExpenseTab').addEventListener('click', () => { catMgrTab = 'expense'; renderCategoryManagerView(); });
+      document.getElementById('catMgrIncomeTab').addEventListener('click', () => { catMgrTab = 'income'; renderCategoryManagerView(); });
+      document.querySelectorAll('.emoji-opt').forEach(opt => {
+        opt.addEventListener('click', () => { document.getElementById('newCatIcon').value = opt.textContent.trim(); });
+      });
+      document.getElementById('addNewCatBtn').addEventListener('click', () => {
+        const name = document.getElementById('newCatName').value.trim();
+        const icon = document.getElementById('newCatIcon').value.trim() || (catMgrTab === 'expense' ? '🌸' : '💰');
+        if (!name) { showToast('請輸入分類名稱'); return; }
+        categories[catMgrTab].push({ id: 'cat_' + Date.now(), name, icon });
+        saveAllData();
+        document.getElementById('newCatName').value = '';
+        renderCategoryManagerView();
+        showToast(`已新增「${icon} ${name}」`);
+      });
+
+      // 預算設定
+      document.getElementById('editBudgetBtn').addEventListener('click', () => {
+        tabs.settings[0].click();
+        document.getElementById('settingBudgetInput').focus();
+      });
+      document.getElementById('saveBudgetBtn').addEventListener('click', () => {
+        const val = Number(document.getElementById('settingBudgetInput').value);
+        if (!isNaN(val) && val >= 0) {
+          monthlyBudget = val;
+          saveAllData();
+          renderApp();
+          showToast('已更新每月預算');
+        }
+      });
+
+      // 匯出與匯入
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
+      document.getElementById('importJsonInput').addEventListener('change', handleImportJSON);
+
+      // 載入示範資料與清空
+      document.getElementById('reloadSampleBtn').addEventListener('click', () => {
+        showConfirmDialog('載入示範資料？', '這會為目前帳本補充幾筆收支與互轉範例。', () => {
+          const sample = createSampleRecords();
+          // 對應到現有帳本 ID
+          const id0 = ledgers[0].id;
+          const id1 = (ledgers[1] || ledgers[0]).id;
+          const id2 = (ledgers[2] || ledgers[0]).id;
+          sample.forEach(s => {
+            if (s.type === 'transfer') {
+              s.fromAccountId = s.fromAccountId === 'acc_1' ? id0 : id1;
+              s.toAccountId = s.toAccountId === 'acc_2' ? id1 : id2;
+              if (s.fromAccountId === s.toAccountId) s.type = 'expense', s.accountId = id0, s.category = '其他支出';
+            } else {
+              s.accountId = s.accountId === 'acc_1' ? id0 : id2;
+            }
+          });
+          records = [...sample, ...records];
+          saveAllData();
+          renderApp();
+          showToast('示範資料已載入');
+        });
+      });
+
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        showConfirmDialog('確定清空所有帳目紀錄？', '此動作會清除所有交易明細（帳本與分類會保留）。', () => {
+          records = [];
+          saveAllData();
+          renderApp();
+          showToast('已清空所有帳目紀錄');
+        });
+      });
+
+      // 通用確認彈窗按鈕
+      document.getElementById('cancelConfirmBtn').addEventListener('click', () => { pendingConfirmAction = null; hideModal('confirmDialog'); });
+      document.getElementById('acceptConfirmBtn').addEventListener('click', () => {
+        if (typeof pendingConfirmAction === 'function') pendingConfirmAction();
+        pendingConfirmAction = null;
+        hideModal('confirmDialog');
+      });
+    }
+
+    // --- 全域紀錄編輯與刪除 ---
+    window.editRecordItem = function(id) {
+      const found = records.find(r => r.id === id);
+      if (found) openRecordModal(found);
+    };
+
+    window.deleteRecordItem = function(id) {
+      showConfirmDialog('刪除這筆紀錄？', '刪除後對應帳本的餘額會自動還原。', () => {
+        records = records.filter(r => r.id !== id);
+        saveAllData();
+        renderApp();
+        showToast('已刪除紀錄');
+      });
+    };
+
+    function showConfirmDialog(title, msg, onConfirm) {
+      pendingConfirmAction = onConfirm;
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = msg;
+      showModal('confirmDialog');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastNotification');
+      document.getElementById('toastMessage').textContent = msg;
+      el.classList.remove('opacity-0', '-translate-y-3');
+      el.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', '-translate-y-3');
+      }, 2200);
+    }
+
+    // --- 匯出 CSV / 匯出與匯入 JSON ---
+    function exportCSV() {
+      if (records.length === 0) { showToast('目前尚無資料可匯出'); return; }
+      let csv = '\uFEFF日期,類型,金額,分類,所屬/轉出帳本,轉入帳本,備註\n';
+      records.forEach(r => {
+        const typeStr = r.type === 'expense' ? '支出' : (r.type === 'income' ? '收入' : '帳本互轉');
+        const cat = r.category || '資金互轉';
+        const from = r.type === 'transfer' ? getLedgerName(r.fromAccountId) : getLedgerName(r.accountId);
+        const to = r.type === 'transfer' ? getLedgerName(r.toAccountId) : '-';
+        const note = (r.note || '').replace(/"/g, '""');
+        csv += `"${r.date}","${typeStr}","${r.amount}","${cat}","${from}","${to}","${note}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${appMeta.title || '日日手帳'}_帳目明細_${getTodayDate(0)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('已匯出 CSV 表格');
+    }
+
+    function exportJSON() {
+      const payload = { version: '2.0', exportedAt: new Date().toISOString(), appMeta, ledgers, categories, monthlyBudget, records };
+      const url = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${appMeta.title || '日日手帳'}_完整備份_${getTodayDate(0)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('已匯出 JSON 備份');
+    }
+
+    function handleImportJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.ledgers || parsed.accounts) ledgers = parsed.ledgers || parsed.accounts;
+          if (parsed.categories) categories = parsed.categories;
+          if (parsed.records) records = parsed.records;
+          if (parsed.appMeta || parsed.appInfo) appMeta = { ...DEFAULT_META, ...(parsed.appMeta || parsed.appInfo) };
+          if (parsed.monthlyBudget !== undefined || parsed.budget !== undefined) monthlyBudget = Number(parsed.monthlyBudget ?? parsed.budget) || 0;
+          saveAllData();
+          selectedLedgerFilter = 'all';
+          renderApp();
+          showToast('備份還原成功');
+        } catch (err) {
+          showToast('檔案格式不正確，無法還原');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
